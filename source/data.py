@@ -1,0 +1,107 @@
+from dataclasses import dataclass
+from sklearn.preprocessing import MinMaxScaler
+from pickle import dump
+import numpy as np
+import pandas as pd
+
+@dataclass
+class DataProcessor:
+
+    def preprocess_data(self, data: pd.DataFrame) -> pd.DataFrame:
+        """
+        Preprocess the input data by handling missing values, converting object data types to datetime, and resampling the index to daily frequency.
+
+        Parameters
+        ----------
+        data : pd.DataFrame
+            The input data to preprocess.
+
+        Returns
+        -------
+        pd.DataFrame
+            The preprocessed data.
+        """
+        for column in data.columns:
+            if data[column].dtype == "object":
+                try:
+                    data[column] = pd.to_datetime(data[column])
+                    data.set_index(column, inplace=True)
+                    data.index = data.index.asfreq("D")
+                except:
+                    continue
+        data.ffill(inplace=True)
+        data.sort_index(inplace=True)
+
+        return data
+    
+    def preprocess_data(self, data):
+        """
+        Preprocess the input data by handling missing values, converting object data types to datetime, and resampling the index to daily frequency.
+
+        Parameters
+        ----------
+        data : pd.DataFrame
+            The input data to preprocess.
+
+        Returns
+        -------
+        pd.DataFrame
+            The preprocessed data.
+        """
+        
+        for column in data.columns:
+            if data[column].dtype == 'object':
+                try:
+                    data[column] = pd.to_datetime(data[column])
+                    data.set_index(column, inplace=True)
+                    data.index = data.index.asfreq('D')
+                except:
+                    continue
+        data.ffill(inplace=True)
+        data.sort_index(inplace=True)
+        
+        return data
+
+    def clean_data(self, data, colName):
+        return data
+    
+    def split_train_test(self, data, split_ratio = 0.8):
+        """
+        Splits the input data into training and testing sets.
+
+        Parameters
+        ----------
+        data : pd.DataFrame
+            The input data to split.
+        split_ratio : float, optional
+            The ratio of training data to testing data, by default 0.8
+        Returns
+        -------
+        tuple
+            A tuple containing the training data and testing data.
+        """
+        train_size = round(len(data) * split_ratio)
+        data_train = data[0:train_size]
+        data_test = data[train_size:]
+
+        return data_train.tolist(), data_test.tolist()
+    
+    def create_sequences(self, data, sequence_length):
+        """
+        Parameters
+        ----------
+        data : np.ndarray
+            The input data.
+        sequence_length : int
+            The length of the sequence.
+
+        Returns
+        -------
+        Tuple[np.ndarray, np.ndarray]
+            A tuple containing the input sequences and the output sequences.
+        """
+        X, y = [], []
+        for i in range(len(data) - sequence_length):
+            X.append(data[i:i + sequence_length])
+            y.append(data[i + sequence_length])
+        return np.array(X), np.array(y)
