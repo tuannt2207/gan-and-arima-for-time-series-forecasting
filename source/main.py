@@ -33,7 +33,7 @@ st.set_page_config(
     page_icon="",
 )
 
-st.write("# DỰ ĐOÁN BẰNG MẠNG ĐỐI NGHỊCH TẠO SINH (GAN)")
+st.write("# Dự Báo Dữ Liệu Chuỗi Thời Gian Sử Dụng Mô Hình Lai Ghép GAN Và ARIMA")
 st.divider()
 st.sidebar.write("# Thiết lập mô hình")
 
@@ -275,8 +275,6 @@ if uploaded_file is not None:
     data = data[selected_predict_column_name]
     
     # Train/Test Data
-    train_size = st.sidebar.slider('**Training Rate**', 1, 99, 80)
-    split_ratio = train_size/100
     train, test = dataProcessor.split_train_test(data, split_ratio)
     
     types = ['Train', 'Test']
@@ -370,7 +368,6 @@ if uploaded_file is not None:
                 
                 # Test Arima Model
                 training_data, error_list, prediction_list = arimaModel.TestArimaModel(test, training_data, p, d, q)
-                st.line_chart(pd.DataFrame({"Prediction": prediction_list, "Test": test}))            
             
                 error_list = np.array(error_list)
                 model = sm.tsa.arima.ARIMA(train, order=(2,1,1))
@@ -378,47 +375,53 @@ if uploaded_file is not None:
                 training_error = model_fit_train.resid
                 training_error = training_error.reshape(-1, 1)    
                 
+                # Chuẩn bị dữ liệu
                 sequence_length = 7
                 X_train, y_train = dataProcessor.create_sequences(training_error, sequence_length)
                 error_list = error_list.reshape(-1, 1)
                 X_test, y_test = dataProcessor.create_sequences(error_list, sequence_length)
                 yc_train = X_train
                 yc_test = X_test
-
+                            
+                # Training GAN
                 input_dim = X_train.shape[1]
                 output_dim = y_train.shape[1]
-                
-            
                 opt = {"lr": 0.0001, "epoch": 50, 'bs': 32}
-
                 generator = _model.make_generator_model(input_dim, output_dim)
                 discriminator = _model.make_discriminator_model(input_dim)
                 gan = GAN(generator, discriminator, opt)
                 Predicted_price, Real_price, RMSPE = gan.train(X_train, y_train, yc_train, opt)
-                    
+                
                 test_generator = tf.keras.models.load_model(f'./model/GAN_Model.h5')
                 @tf.function 
                 def eval_op(generator, real_x):
                     generated_data = generator(real_x, training = False)
                     return generated_data
 
+                # Testing trên GAN
                 predictions_gan = eval_op(test_generator, X_test)
                 
+                # Ghép lai
                 predictions_gan_list =(predictions_gan.numpy().reshape(-1).tolist())
-                
                 prediction_final_list = [x + y for x, y in zip(prediction_list[7:], predictions_gan_list)]
                 
-                st.write("Đồ thị dự đoán và kiểm tra")
-                st.line_chart(prediction_list[7:], use_container_width=True)
-                st.line_chart(prediction_final_list, use_container_width=True)
-                st.line_chart(test[7:], use_container_width=True)
-                                
-
-            
+                # Trực quan hóa dự đoán và thực tế
+                st.write("Đồ thị dự đoán và thực tế")
+                st.line_chart(pd.DataFrame({"Mô Hình Lai Ghép": prediction_final_list, "Thực tế": test[7:]}))
+                         
+                # Thông số đánh giá                
+                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_final_list)                
+                data = {
+                    'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
+                    'Value': [mae, rmse, mape, cv_rmse] 
+                }
+                df = pd.DataFrame(data)
+                st.dataframe(df)
+                
             train_time = "{:.2f}".format(time.time() - start_time)  
 
-            st.success('Huấn luyên mô hình thành công!', icon="✅")
-            st.write('Thời gian train', train_time)
+            # st.success('Huấn luyên mô hình thành công!', icon="✅")
+            # st.write('Thời gian train', train_time)
             # st.session_state.train_time = train_time
             # st.session_state.w, st.session_state.best_epoch= train
             # st.session_state.model = train

@@ -74,9 +74,40 @@ class Model:
         return model
     
     def testing_model(self, model, X_test):
+        """
+            Predicts the values of a model for a given set of input data.
+        
+            Parameters:
+            model (tf.keras.models.Model): The model to use for prediction.
+            X_test (np.ndarray): The input data for which to make predictions.
+        
+            Returns:
+            np.ndarray: The predicted values for the input data.
+        """
         predictions = model.predict(X_test)
 
         return predictions
+    
+    def evaluate_forecast(self, true_values, predicted_values):
+        """
+        Calculates the Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), Mean Absolute Percentage Error (MAPE), and Cross-Validated Root Mean Squared Error (CV-RMSE) between a list of true values and a list of predicted values.
+
+        Parameters:
+        true_values (list): A list of true values.
+        predicted_values (list): A list of predicted values.
+
+        Returns:
+        mae (float): The Mean Absolute Error.
+        rmse (float): The Root Mean Squared Error.
+        mape (float): The Mean Absolute Percentage Error.
+        cv_rmse (float): The Cross-Validated Root Mean Squared Error.
+        """
+        mae = np.mean(np.abs(np.array(true_values) - np.array(predicted_values)))
+        rmse = np.sqrt(np.mean((np.array(true_values) - np.array(predicted_values))**2))
+        mape = np.mean(np.abs((np.array(true_values) - np.array(predicted_values)) / np.array(true_values))) * 100
+        cv_rmse = np.std(np.array(true_values) - np.array(predicted_values)) / np.mean(np.array(true_values)) * 100
+        
+        return mae, rmse, mape, cv_rmse
 
     
 class ArimaModel:
@@ -420,3 +451,18 @@ class GAN:
                         best_model = model
 
         return best_model, best_epoch, best_lr, best_bs
+    
+    @tf.function 
+    def eval_op(self, generator, X_test): 
+        """
+        This function is used to evaluate the performance of the generator model.
+
+        Parameters:
+        generator (tf.keras.models.Model): The generator model used to generate fake data.
+        X_test (numpy.ndarray): The input data for testing the generator model.
+
+        Returns:
+        generated_data (numpy.ndarray): The generated data from the generator model.
+        """
+        generated_data = generator(X_test, training = False)
+        return generated_data
