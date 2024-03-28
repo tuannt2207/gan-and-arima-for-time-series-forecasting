@@ -148,6 +148,7 @@ class ArimaModel:
             The ARIMA model fit to the training data.
 
         """
+        print(type(training_data))
         model = auto_arima(training_data, start_p=1, start_q=1,
                       test='adf',
                       max_p=7, max_q=7,
@@ -190,7 +191,8 @@ class ArimaModel:
             The list of predicted values.
 
         """
-        error_list = []
+        add_error_list = []
+        multi_error_list = []
         prediction_list = []
         
         for i in test:
@@ -198,13 +200,20 @@ class ArimaModel:
             model_fit = model.fit()
             predicted_value = model_fit.forecast()
             predicted_value = predicted_value[0]
-            error = i-predicted_value
-            prediction_list.append(predicted_value)
-            error_list.append(error)
-            training_data.append(i)
-            print('predicted=%f, expected=%f error=%f' % (predicted_value , i ,error))
             
-        return training_data, error_list, prediction_list
+            # Dữ liệu cho tuần tự tự cộng
+            add_error = i-predicted_value
+            add_error_list.append(add_error)
+            
+            # Dữ liệu cho tuần tự tự nhân
+            multi_error = i/predicted_value
+            multi_error_list.append(add_error)
+            
+            prediction_list.append(predicted_value)
+            training_data.append(i)
+            print('predicted=%f, expected=%f error=%f' % (predicted_value , i ,add_error))
+            
+        return add_error_list, multi_error_list, prediction_list
     
 class GAN:
     def __init__(self, generator, discriminator, opt):
@@ -298,6 +307,8 @@ class GAN:
         with tf.GradientTape() as gen_tape, tf.GradientTape() as disc_tape:
             generated_data = self.generator(real_x, training=True)
             generated_data_reshape = tf.reshape(generated_data, [generated_data.shape[0], generated_data.shape[1], 1])
+            print('yc shape', yc.shape)
+            print('generated_data_reshape shape', generated_data_reshape.shape)
             d_fake_input = tf.concat([tf.cast(generated_data_reshape, tf.float64), yc], axis=1)
             real_y_reshape = tf.reshape(real_y, [real_y.shape[0], real_y.shape[1], 1])
             d_real_input = tf.concat([real_y_reshape, yc], axis=1)
