@@ -1,0 +1,74 @@
+import streamlit as st
+import numpy as np
+import statsmodels.api as sm
+from model import Model, ArimaModel, GAN
+from data import DataProcessor
+import tensorflow as tf
+
+class Hybrid:
+    def __init__(self):
+        self._arimaModel = ArimaModel()
+        self._model = Model()
+        # _gan = GAN()
+        self._dataProcessor = DataProcessor()
+
+
+    def Arima(self, train, test):
+
+        # Train Arima Model
+        model = self._arimaModel.ArimaModel(train)
+        p, d, q = model.order
+        st.write('Thông số p, d, q tốt nhất: ',p, d, q)
+        st.write(model.summary())
+        
+        # Test Arima Model
+        training_data, error_list, prediction_list = self._arimaModel.TestArimaModel(test, train, p, d, q)
+
+        return prediction_list
+    
+    def Gan(self, train, test, sequence_length = 7):
+        # Chuẩn bị dữ liệu
+        X_train, y_train = self._dataProcessor.create_sequences(train, sequence_length)
+        X_test, y_test = self._dataProcessor.create_sequences(test, sequence_length)
+        yc_train = X_train
+        yc_test = X_test
+
+        test_generator = tf.keras.models.load_model(f'./model/GAN_Model.h5')
+        @tf.function 
+        def eval_op(generator, real_x):
+            generated_data = generator(real_x, training = False)
+            return generated_data
+
+        # Testing trên GAN
+        predictions_gan = eval_op(test_generator, X_test)
+
+        return predictions_gan
+
+    def addModel(self):
+        return 0
+
+    def multiModel(self):
+        return 0
+
+    def parallelModel(self, train, test, sequence_length= 7):
+
+        arimaPredict = self.Arima(train, test)
+        ganPredict = self.Gan(train, test, sequence_length)
+
+        predictions_gan_list =(ganPredict.numpy().reshape(-1).tolist())
+
+        omega = self.omegaCalculation(arimaPredict[:7], predictions_gan_list, test[:7])
+        print("omega: ", omega)
+
+        prediction_final_list = [x*omega + y*(1-omega) for x, y in zip(arimaPredict[7:], predictions_gan_list)]
+        return prediction_final_list
+
+    def omegaCalculation(self, arimaPredict, ganPredict, test):
+        numerator = 0
+        denominator = 0
+        for i in range(len(arimaPredict)):
+            numerator += (arimaPredict[i] - ganPredict[i]) * (test[i] - ganPredict[i])
+            denominator += (arimaPredict[i]-ganPredict[i]) ** 2
+
+        return numerator/denominator
+    
