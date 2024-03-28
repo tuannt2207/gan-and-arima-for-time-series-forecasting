@@ -191,7 +191,8 @@ class ArimaModel:
             The list of predicted values.
 
         """
-        error_list = []
+        add_error_list = []
+        multi_error_list = []
         prediction_list = []
         
         for i in test:
@@ -199,13 +200,20 @@ class ArimaModel:
             model_fit = model.fit()
             predicted_value = model_fit.forecast()
             predicted_value = predicted_value[0]
-            error = i-predicted_value
-            prediction_list.append(predicted_value)
-            error_list.append(error)
-            training_data.append(i)
-            print('predicted=%f, expected=%f error=%f' % (predicted_value , i ,error))
             
-        return training_data, error_list, prediction_list
+            # Dữ liệu cho tuần tự tự cộng
+            add_error = i-predicted_value
+            add_error_list.append(add_error)
+            
+            # Dữ liệu cho tuần tự tự nhân
+            multi_error = i/predicted_value
+            multi_error_list.append(add_error)
+            
+            prediction_list.append(predicted_value)
+            training_data.append(i)
+            print('predicted=%f, expected=%f error=%f' % (predicted_value , i ,add_error))
+            
+        return add_error_list, multi_error_list, prediction_list
     
 class GAN:
     def __init__(self, generator, discriminator, opt):

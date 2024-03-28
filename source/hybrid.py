@@ -22,9 +22,9 @@ class Hybrid:
         st.write(model.summary())
         
         # Test Arima Model
-        training_data, error_list, prediction_list = self._arimaModel.TestArimaModel(test, train, p, d, q)
+        add_error_list, multi_error_list, prediction_list = self._arimaModel.TestArimaModel(test, train, p, d, q)
 
-        return prediction_list
+        return prediction_list, add_error_list, multi_error_list
     
     def Gan(self, train, test, sequence_length = 7):
         # Chuẩn bị dữ liệu
@@ -44,23 +44,62 @@ class Hybrid:
 
         return predictions_gan
 
-    def addModel(self):
-        return 0
+    def addModel(self, train, test, sequence_length= 7):
+        # Dự báo bằng Arima Model
+        arimaPredict, add_error_list, multi_error_list = self.Arima(train, test)
+    
+        # Chuẩn bị dữ liệu
+        add_error_list = np.array(add_error_list)
+        model = sm.tsa.arima.ARIMA(train, order=(2,1,1))
+        model_fit_train = model.fit()
+        training_error = model_fit_train.resid
+        training_error = training_error.reshape(-1, 1)    
+        
+        # Dự báo bằng GAN Model
+        ganPredict = self.Gan(training_error, add_error_list, sequence_length)
 
-    def multiModel(self):
-        return 0
+        # Ghép lai
+        ganPredict =(ganPredict.numpy().reshape(-1).tolist())
+        prediction_final_list = [x + y for x, y in zip(arimaPredict[sequence_length:], ganPredict)]
+
+        return prediction_final_list
+
+    def multiModel(self, train, test, sequence_length =7 ):
+        # Dự báo bằng Arima Model
+        arimaPredict, add_error_list, multi_error_list = self.Arima(train, test)
+    
+        # Chuẩn bị dữ liệu
+        multi_error_list = np.array(multi_error_list)
+        model = sm.tsa.arima.ARIMA(train, order=(2,1,1))
+        model_fit_train = model.fit()
+        training_error = model_fit_train.resid
+        training_error = training_error.reshape(-1, 1)    
+        
+        # Dự báo bằng GAN Model
+        ganPredict = self.Gan(training_error, multi_error_list, sequence_length)
+
+        # Ghép lai
+        ganPredict =(ganPredict.numpy().reshape(-1).tolist())
+        prediction_final_list = [x * y for x, y in zip(arimaPredict[sequence_length:], ganPredict)]
+
+        return prediction_final_list
 
     def parallelModel(self, train, test, sequence_length= 7):
+        # Dự báo bằng Arima Model
+        arimaPredict, add_error_list, multi_error_list = self.Arima(train, test)
 
-        arimaPredict = self.Arima(train, test)
+        # Dự báo bằng GAN Model
         ganPredict = self.Gan(train, test, sequence_length)
 
+        # Biến đổi dữ liệu trả về từ GAN
         predictions_gan_list =(ganPredict.numpy().reshape(-1).tolist())
 
+        # Tính Omega
         omega = self.omegaCalculation(arimaPredict[:7], predictions_gan_list, test[:7])
         print("omega: ", omega)
 
-        prediction_final_list = [x*omega + y*(1-omega) for x, y in zip(arimaPredict[7:], predictions_gan_list)]
+        # Lai ghép
+        prediction_final_list = [x*omega + y*(1-omega) for x, y in zip(arimaPredict[sequence_length:], predictions_gan_list)]
         return prediction_final_list
 
     def omegaCalculation(self, arimaPredict, ganPredict, test):

@@ -367,69 +367,11 @@ if uploaded_file is not None:
             elif model == 'Hybrid':
                 hybrid = Hybrid()
                 if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel()
+                    prediction_hybrid = hybrid.addModel(train,test, 7)
                 elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel()
+                    prediction_hybrid = hybrid.multiModel(train,test, 7)
                 elif hybrid_method == 'Song song':
                     prediction_hybrid = hybrid.parallelModel(train,test, 7)
-
-                # print('train type', type(train))
-                # training_data = train[:]
-                # print('train_data type', type(training_data))
-
-                # # Train Arima Model
-                # model = arimaModel.ArimaModel(training_data)
-                # p, d, q = model.order
-                # st.write('Thông số p, d, q tốt nhất: ',p, d, q)
-                # st.write(model.summary())
-                
-                # # Test Arima Model
-                # training_data, error_list, prediction_list = arimaModel.TestArimaModel(test, training_data, p, d, q)
-            
-                # error_list = np.array(error_list)
-                # model = sm.tsa.arima.ARIMA(train, order=(2,1,1))
-                # model_fit_train = model.fit()
-                # training_error = model_fit_train.resid
-                # training_error = training_error.reshape(-1, 1)    
-                
-                # # Chuẩn bị dữ liệu
-                # sequence_length = 7
-                # X_train, y_train = dataProcessor.create_sequences(training_data, sequence_length)
-                # error_list = error_list.reshape(-1, 1)
-                # X_test, y_test = dataProcessor.create_sequences(test, sequence_length)
-                # yc_train = X_train
-                # yc_test = X_test
-                            
-                # # Training GAN
-                # # input_dim = X_train.shape[1]
-                # # output_dim = y_train.shape[1]
-                # # opt = {"lr": 0.0001, "epoch": 50, 'bs': 32}
-                # # generator = _model.make_generator_model(input_dim, output_dim)
-                # # discriminator = _model.make_discriminator_model(input_dim)
-                # # gan = GAN(generator, discriminator, opt)
-                # # Predicted_price, Real_price, RMSPE = gan.train(X_train, y_train, yc_train, opt)
-                
-                # test_generator = tf.keras.models.load_model(f'./model/GAN_Model.h5')
-                # @tf.function 
-                # def eval_op(generator, real_x):
-                #     generated_data = generator(real_x, training = False)
-                #     return generated_data
-
-                # # Testing trên GAN
-                # predictions_gan = eval_op(test_generator, X_test)
-                # # print('predicton gan', predictions_gan)
-                # print('type gan', type(predictions_gan))
-                # print('shape gan', predictions_gan.shape)
-                
-                # print('predicton arima', len(prediction_list))
-                # print('type arima', type(prediction_list))
-                
-                # # Ghép lai
-                # predictions_gan_list =(predictions_gan.numpy().reshape(-1).tolist())
-                # print('predictions_gan_list', len(predictions_gan_list))
-                # print('type predictions_gan_list', type(predictions_gan_list))
-                # prediction_final_list = [(x + y)/2 for x, y in zip(prediction_list[7:], predictions_gan_list)]
-
                 
                 # Trực quan hóa dự đoán và thực tế
                 st.write("Đồ thị dự đoán và thực tế")
