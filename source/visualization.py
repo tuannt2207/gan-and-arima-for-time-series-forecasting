@@ -50,3 +50,17 @@ def plot_prediction(predict, actual):
     """
     df = pd.DataFrame({"Dự đoán": predict, "Thực Tế": actual})    
     st.line_chart(df, use_container_width=True)
+    
+def display_best_info(best_epoch, best_lr, best_bs):
+    """
+    Hiển thị thông tin về best epoch, best learning rate và best batch size.
+    
+    Parameters:
+        best_epoch (int): Giá trị của best epoch.
+        best_lr (float): Giá trị của best learning rate.
+        best_bs (int): Giá trị của best batch size.
+    """
+    st.title('Thông tin tốt nhất')
+    st.write(f"Epoch tốt nhất: {best_epoch}")
+    st.write(f"Learning Rate tốt nhất: {best_lr}")
+    st.write(f"Batch Size tốt nhất: {best_bs}")

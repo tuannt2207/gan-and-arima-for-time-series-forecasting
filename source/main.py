@@ -140,6 +140,36 @@ if uploaded_file is not None:
     # Train/Test Data
     train, test = dataProcessor.split_train_test(scale_data, split_ratio)
     plot_train_test_data(train, test)
+    
+    # Optimize
+    if model == "Hybrid":
+        st.divider()
+        st.header("Quá trình Optimize")
+        if st.button('Optimize', type="primary"):
+            with st.spinner('Mô hình đang được optimize, xin vui lòng đợi.'):
+                
+                hybrid = Hybrid()
+                if hybrid_method == 'Tuần tự cộng':
+                    prediction_hybrid = hybrid.addModel(train,test, 7, isOptimal=True)
+                elif hybrid_method == 'Tuần tự nhân':
+                    prediction_hybrid = hybrid.multiModel(train,test, 7, isOptimal=True)
+                elif hybrid_method == 'Song song':
+                    prediction_hybrid = hybrid.parallelModel(train,test, 7, isOptimal=True)
+                
+                # Visualization of predict and actual values
+                st.subheader("Đồ thị dự đoán và thực tế")
+                plot_prediction(prediction_hybrid, test[7:])
+                                         
+                # Evaluate forecast
+                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
+                data = {
+                    'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
+                    'Value': [mae, rmse, mape, cv_rmse] 
+                }
+                df = pd.DataFrame(data)
+                st.subheader("Thông số đánh giá")
+                st.dataframe(df)
+                st.success('Optimize thành công!', icon="✅")
 
     # Training
     st.divider()
