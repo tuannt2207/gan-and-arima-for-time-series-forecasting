@@ -27,6 +27,7 @@ from sklearn.model_selection import RandomizedSearchCV
 from data import DataProcessor
 from model import ArimaModel, Model, GAN
 from hybrid import Hybrid
+from visualization import plot_train_test_data, plot_prediction
 import statsmodels.api as sm
 
 st.set_page_config(
@@ -283,30 +284,7 @@ if uploaded_file is not None:
     
     # Train/Test Data
     train, test = dataProcessor.split_train_test(data, split_ratio)
-    
-    types = ['Train', 'Test']
-    values = [len(train), len(test)]
-    
-    fig = go.Figure()
-    fig.add_trace(go.Bar(
-        x=values,
-        y=types,
-        orientation='h',
-        text=values,
-        textposition='auto',
-        marker=dict(
-            color=['rgba(50, 171, 96, 0.6)', 'rgba(96, 50, 171, 0.6)'],
-            line=dict(color='rgba(0, 0, 0, 0.5)', width=1),
-        )
-    ))
-    fig.update_layout(
-        title='Data Train - Test',
-        xaxis_title='Count',
-        yaxis_title='Data',
-        bargap=0.15,
-        bargroupgap=0.1,
-    )
-    st.plotly_chart(fig)
+    plot_train_test_data(train, test)
 
     # Optimize
     # if model == "GAN":
@@ -374,16 +352,17 @@ if uploaded_file is not None:
                     prediction_hybrid = hybrid.parallelModel(train,test, 7)
                 
                 # Trực quan hóa dự đoán và thực tế
-                st.write("Đồ thị dự đoán và thực tế")
-                st.line_chart(pd.DataFrame({"Mô Hình Lai Ghép": prediction_hybrid, "Thực tế": test[7:]}))
-                         
-                # Thông số đánh giá                
+                st.subheader("Đồ thị dự đoán và thực tế")
+                plot_prediction(prediction_hybrid, test[7:])
+                                         
+                # Thông số đánh giá
                 mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
                 data = {
                     'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
                     'Value': [mae, rmse, mape, cv_rmse] 
                 }
                 df = pd.DataFrame(data)
+                st.subheader("Thông số đánh giá")
                 st.dataframe(df)
                 
             train_time = "{:.2f}".format(time.time() - start_time)  
