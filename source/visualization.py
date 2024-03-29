@@ -3,6 +3,16 @@ import streamlit as st
 import pandas as pd
 
 def plot_train_test_data(train, test):
+    """
+        Plots the number of observations in the training and test sets.
+
+        Args:
+            train (pd.DataFrame): The training data.
+            test (pd.DataFrame): The test data.
+
+        Returns:
+            None
+    """
     types = ['Train', 'Test']
     values = [len(train), len(test)]
     
@@ -28,5 +38,15 @@ def plot_train_test_data(train, test):
     st.plotly_chart(fig)
     
 def plot_prediction(predict, actual):
+    """
+        Plots the predicted and actual values as a line chart.
+
+        Args:
+            predict (np.ndarray): The predicted values.
+            actual (np.ndarray): The actual values.
+
+        Returns:
+            None
+    """
     df = pd.DataFrame({"Dự đoán": predict, "Thực Tế": actual})    
     st.line_chart(df, use_container_width=True)
