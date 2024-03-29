@@ -26,6 +26,7 @@ from sklearn.model_selection import cross_val_score
 from sklearn.model_selection import RandomizedSearchCV
 from data import DataProcessor
 from model import ArimaModel, Model, GAN
+from hybrid import Hybrid
 import statsmodels.api as sm
 
 st.set_page_config(
@@ -211,6 +212,12 @@ if model == "GAN":
         "**Chọn Discriminator:**",
         ["RNN", "GRU", "FFNN"],
         on_change=ClearCache).lstrip('*').rstrip('*')
+
+if model == "Hybrid":
+    hybrid_method = st.sidebar.selectbox(
+    "**Chọn phương pháp lai ghép:**",
+    ["Tuần tự cộng", "Tuần tự nhân", "Song song"],
+    on_change=ClearCache).lstrip('*').rstrip('*')
             
 
 # Chọn ngày để dự đoán
@@ -358,59 +365,20 @@ if uploaded_file is not None:
             elif model == 'GAN':
                 train = _model.GAN_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
-                training_data = train[:]
-
-                # Train Arima Model
-                model = arimaModel.ArimaModel(training_data)
-                p, d, q = model.order
-                st.write('Thông số p, d, q tốt nhất: ',p, d, q)
-                st.write(model.summary())
-                
-                # Test Arima Model
-                training_data, error_list, prediction_list = arimaModel.TestArimaModel(test, training_data, p, d, q)
-            
-                error_list = np.array(error_list)
-                model = sm.tsa.arima.ARIMA(train, order=(2,1,1))
-                model_fit_train = model.fit()
-                training_error = model_fit_train.resid
-                training_error = training_error.reshape(-1, 1)    
-                
-                # Chuẩn bị dữ liệu
-                sequence_length = 7
-                X_train, y_train = dataProcessor.create_sequences(training_error, sequence_length)
-                error_list = error_list.reshape(-1, 1)
-                X_test, y_test = dataProcessor.create_sequences(error_list, sequence_length)
-                yc_train = X_train
-                yc_test = X_test
-                            
-                # Training GAN
-                input_dim = X_train.shape[1]
-                output_dim = y_train.shape[1]
-                opt = {"lr": 0.0001, "epoch": 50, 'bs': 32}
-                generator = _model.make_generator_model(input_dim, output_dim)
-                discriminator = _model.make_discriminator_model(input_dim)
-                gan = GAN(generator, discriminator, opt)
-                Predicted_price, Real_price, RMSPE = gan.train(X_train, y_train, yc_train, opt)
-                
-                test_generator = tf.keras.models.load_model(f'./model/GAN_Model.h5')
-                @tf.function 
-                def eval_op(generator, real_x):
-                    generated_data = generator(real_x, training = False)
-                    return generated_data
-
-                # Testing trên GAN
-                predictions_gan = eval_op(test_generator, X_test)
-                
-                # Ghép lai
-                predictions_gan_list =(predictions_gan.numpy().reshape(-1).tolist())
-                prediction_final_list = [x + y for x, y in zip(prediction_list[7:], predictions_gan_list)]
+                hybrid = Hybrid()
+                if hybrid_method == 'Tuần tự cộng':
+                    prediction_hybrid = hybrid.addModel(train,test, 7)
+                elif hybrid_method == 'Tuần tự nhân':
+                    prediction_hybrid = hybrid.multiModel(train,test, 7)
+                elif hybrid_method == 'Song song':
+                    prediction_hybrid = hybrid.parallelModel(train,test, 7)
                 
                 # Trực quan hóa dự đoán và thực tế
                 st.write("Đồ thị dự đoán và thực tế")
-                st.line_chart(pd.DataFrame({"Mô Hình Lai Ghép": prediction_final_list, "Thực tế": test[7:]}))
+                st.line_chart(pd.DataFrame({"Mô Hình Lai Ghép": prediction_hybrid, "Thực tế": test[7:]}))
                          
                 # Thông số đánh giá                
-                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_final_list)                
+                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
                 data = {
                     'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
                     'Value': [mae, rmse, mape, cv_rmse] 
