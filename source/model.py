@@ -411,8 +411,7 @@ class GAN:
 
         return rmse
     
-    @staticmethod
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator, type_generator, type_discriminator):
+    def grid_search_gan(real_x, real_y, yc, generator, discriminator):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
@@ -451,7 +450,7 @@ class GAN:
                     opt = {"lr": lr, "epoch": epochs, 'bs': bs}
                     print("epoch: ", epochs," lr: ", lr," bs: ", bs)
                     gan = GAN(generator, discriminator, opt)
-                    model, loss, _ = gan.train(real_x, real_y, yc, opt, type_generator, type_discriminator)
+                    model, loss, _ = gan.train(real_x, real_y, yc, opt)
 
                     if loss < best_loss:
                         best_loss = loss
@@ -459,6 +458,7 @@ class GAN:
                         best_bs = bs
                         best_epoch = epochs
                         best_model = model
+                        tf.keras.models.save_model(model, f'./model/GAN_Model_Optimal.h5')
 
         return best_model, best_epoch, best_lr, best_bs
     
