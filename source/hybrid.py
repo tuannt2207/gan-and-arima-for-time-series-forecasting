@@ -27,19 +27,23 @@ class Hybrid:
 
         return prediction_list, add_error_list, multi_error_list
     
-    def Gan(self, train, test, sequence_length = 7, isOptimal= False):
+    def Gan(self, input_dim, output_dim, train, test, validate, sequence_length = 7, isOptimal= False):
         # Chuẩn bị dữ liệu
         X_train, y_train = self._dataProcessor.create_sequences(train, sequence_length)
         X_test, y_test = self._dataProcessor.create_sequences(test, sequence_length)
         yc_train = X_train
         yc_test = X_test
+
+        X_val, y_val = self._dataProcessor.create_sequences(validate, sequence_length)
         
         if (isOptimal):
             input_dim = X_train.shape[1]
+            print("y_train", y_train)
+            print("y_train shape", y_train.shape[1])
             output_dim = y_train.shape[1]
             generator = self._model.make_generator_model(input_dim, output_dim)
             discriminator = self._model.make_discriminator_model(input_dim)
-            best_model, best_epoch, best_lr, best_bs = GAN.grid_search_gan(X_train, y_train, yc_train, generator, discriminator)
+            best_model, best_epoch, best_lr, best_bs = GAN.grid_search_gan(X_train, y_train, yc_train, generator, discriminator, X_val, y_val)
             display_best_info(best_epoch, best_lr, best_bs)
             test_generator = best_model
         else:
@@ -52,10 +56,10 @@ class Hybrid:
 
         # Testing trên GAN
         predictions_gan = eval_op(test_generator, X_test)
-
+    
         return predictions_gan
 
-    def addModel(self, train, test, sequence_length = 7, isOptimal= False):
+    def addModel(self, input_dim, output_dim, train, test, validate, sequence_length = 7, isOptimal= False):
         # Dự báo bằng Arima Model
         arimaPredict, add_error_list, multi_error_list = self.Arima(train, test)
     
@@ -67,7 +71,7 @@ class Hybrid:
         training_error = training_error.reshape(-1, 1)    
         
         # Dự báo bằng GAN Model
-        ganPredict = self.Gan(training_error, add_error_list, sequence_length, isOptimal)
+        ganPredict = self.Gan(input_dim, output_dim, training_error, add_error_list, validate, sequence_length, isOptimal)
 
         # Ghép lai
         ganPredict =(ganPredict.numpy().reshape(-1).tolist())
@@ -75,7 +79,7 @@ class Hybrid:
 
         return prediction_final_list
 
-    def multiModel(self, train, test, sequence_length =7 , isOptimal= False):
+    def multiModel(self,input_dim, output_dim, train, test, validate, sequence_length =7 , isOptimal= False):
         # Dự báo bằng Arima Model
         arimaPredict, add_error_list, multi_error_list = self.Arima(train, test)
     
@@ -87,7 +91,7 @@ class Hybrid:
         training_error = training_error.reshape(-1, 1)    
         
         # Dự báo bằng GAN Model
-        ganPredict = self.Gan(training_error, multi_error_list, sequence_length, isOptimal)
+        ganPredict = self.Gan(input_dim, output_dim, training_error, multi_error_list, validate, sequence_length, isOptimal)
 
         # Ghép lai
         ganPredict =(ganPredict.numpy().reshape(-1).tolist())
@@ -95,12 +99,15 @@ class Hybrid:
 
         return prediction_final_list
 
-    def parallelModel(self, train, test, sequence_length= 7, isOptimal= False):
+    def parallelModel(self, input_dim, output_dim, train, test, validate, sequence_length= 7, isOptimal= False):
         # Dự báo bằng Arima Model
         arimaPredict, add_error_list, multi_error_list = self.Arima(train, test)
 
+        train = np.array(train)
+        train = train.reshape(-1,1)
+
         # Dự báo bằng GAN Model
-        ganPredict = self.Gan(train, test, sequence_length, isOptimal)
+        ganPredict = self.Gan(input_dim, output_dim, train, test, validate, sequence_length, isOptimal)
 
         # Biến đổi dữ liệu trả về từ GAN
         predictions_gan_list =(ganPredict.numpy().reshape(-1).tolist())

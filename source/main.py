@@ -140,6 +140,10 @@ if uploaded_file is not None:
     # Train/Test Data
     train, test = dataProcessor.split_train_test(scale_data, split_ratio)
     plot_train_test_data(train, test)
+
+    # Validate Data
+    validate_len = int(len(train)*0.8)
+    train, validate = train[:validate_len] , train[validate_len:]
     
     # Optimize
     if model == "Hybrid":
@@ -150,11 +154,11 @@ if uploaded_file is not None:
                 
                 hybrid = Hybrid()
                 if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel(train,test, 7, isOptimal=True)
+                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
                 elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel(train,test, 7, isOptimal=True)
+                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
                 elif hybrid_method == 'Song song':
-                    prediction_hybrid = hybrid.parallelModel(train,test, 7, isOptimal=True)
+                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
                 
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
@@ -193,11 +197,11 @@ if uploaded_file is not None:
             elif model == 'Hybrid':
                 hybrid = Hybrid()
                 if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel(train,test, 7)
+                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, train, test, validate, 7)
                 elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel(train,test, 7)
+                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, train, test, validate, 7)
                 elif hybrid_method == 'Song song':
-                    prediction_hybrid = hybrid.parallelModel(train,test, 7)
+                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7)
                 
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")

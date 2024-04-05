@@ -148,10 +148,9 @@ class ArimaModel:
             The ARIMA model fit to the training data.
 
         """
-        print(type(training_data))
         model = auto_arima(training_data, start_p=1, start_q=1,
                       test='adf',
-                      max_p=7, max_q=7,
+                      max_p=20, max_q=10,
                       m=1,             
                       d=1,          
                       seasonal=False,   
@@ -282,7 +281,7 @@ class GAN:
         return self.cross_entropy(tf.ones_like(fake_output), fake_output)
 
     @tf.function
-    def train_step(self, real_x, real_y, yc):
+    def train_step(self, real_x, real_y, yc, X_val, y_val):
         """
         The training step used during the GAN training process.
 
@@ -307,8 +306,7 @@ class GAN:
         with tf.GradientTape() as gen_tape, tf.GradientTape() as disc_tape:
             generated_data = self.generator(real_x, training=True)
             generated_data_reshape = tf.reshape(generated_data, [generated_data.shape[0], generated_data.shape[1], 1])
-            print('yc shape', yc.shape)
-            print('generated_data_reshape shape', generated_data_reshape.shape)
+
             d_fake_input = tf.concat([tf.cast(generated_data_reshape, tf.float64), yc], axis=1)
             real_y_reshape = tf.reshape(real_y, [real_y.shape[0], real_y.shape[1], 1])
             d_real_input = tf.concat([real_y_reshape, yc], axis=1)
@@ -328,9 +326,13 @@ class GAN:
         self.generator_optimizer.apply_gradients(zip(gradients_of_generator, self.generator.trainable_variables))
         self.discriminator_optimizer.apply_gradients(
             zip(gradients_of_discriminator, self.discriminator.trainable_variables))
-        return real_y, generated_data, {'d_loss': disc_loss, 'g_loss': gen_loss}
+        
+        # Validate
+        generated_val_data = self.generator(X_val, training=False)
 
-    def train(self, real_x, real_y, yc, opt):
+        return y_val, generated_val_data, {'d_loss': disc_loss, 'g_loss': gen_loss}
+
+    def train(self, real_x, real_y, yc, opt, X_val, y_val):
         """
         The main training method used to train the GAN.
 
@@ -362,7 +364,7 @@ class GAN:
         wait = 0
 
         for epoch in range(epochs):            
-            real_price, fake_price, loss = self.train_step(real_x, real_y, yc)
+            real_price, fake_price, loss = self.train_step(real_x, real_y, yc, X_val, y_val)
             new_loss = self.calculate_rmse(real_price, fake_price)
             
             if new_loss < best_loss:
@@ -412,7 +414,7 @@ class GAN:
 
         return rmse
     
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator):
+    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
@@ -435,9 +437,9 @@ class GAN:
         best_bs (int): The best batch size based on the validation loss.
 
         """
-        lr_grid = [0.0005, 0.001, 0.0015, 0.002]
-        bs_grid = [32, 64, 128]
-        epochs_grid = [10, 50, 100]
+        lr_grid = [0.001]#[0.0005, 0.001, 0.0015, 0.002]
+        bs_grid = [64]#[32, 64, 128]
+        epochs_grid = [50]#[10, 50, 100]
 
         best_loss = float('inf')
         best_epoch = None
@@ -451,7 +453,7 @@ class GAN:
                     opt = {"lr": lr, "epoch": epochs, 'bs': bs}
                     print("epoch: ", epochs," lr: ", lr," bs: ", bs)
                     gan = GAN(generator, discriminator, opt)
-                    model, loss, _ = gan.train(real_x, real_y, yc, opt)
+                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val)
 
                     if loss < best_loss:
                         best_loss = loss
