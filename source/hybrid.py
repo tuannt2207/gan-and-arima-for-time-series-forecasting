@@ -24,6 +24,11 @@ class Hybrid:
         
         # Test Arima Model
         add_error_list, multi_error_list, prediction_list = self._arimaModel.TestArimaModel(test, train, p, d, q)
+        mae, rmse, mape, cv_rmse = self._model.evaluate_forecast(test, prediction_list)
+        print("mae:", mae)
+        print("rmse:", rmse)
+        print("mape:", mape)
+        print("cv_rmse:", cv_rmse)
 
         return prediction_list, add_error_list, multi_error_list
     
@@ -38,8 +43,6 @@ class Hybrid:
         
         if (isOptimal):
             input_dim = X_train.shape[1]
-            print("y_train", y_train)
-            print("y_train shape", y_train.shape[1])
             output_dim = y_train.shape[1]
             generator = self._model.make_generator_model(input_dim, output_dim)
             discriminator = self._model.make_discriminator_model(input_dim)
