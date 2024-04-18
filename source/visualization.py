@@ -38,8 +38,10 @@ def plot_train_test_data(train, test):
     st.plotly_chart(fig)
     
 def plot_prediction(predict, actual):
-    print("test visualization", type(actual))
-    print("predict visualization", type(predict))
+    predict = predict.reshape(-1)
+    actual = actual.reshape(-1)
+    print("test visualization", actual)
+    print("predict visualization", predict)
     """
         Plots the predicted and actual values as a line chart.
 

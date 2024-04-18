@@ -19,6 +19,7 @@ from tensorflow.keras.layers import SimpleRNN, GRU, LSTM, Bidirectional, Dense, 
 from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint
 from tensorflow.keras.optimizers import Adam
 warnings.filterwarnings("ignore")
+from data import DataProcessor
 
 
 class Model:
@@ -74,7 +75,7 @@ class Model:
 
         return model
     
-    def testing_model(self, model, X_test):
+    def testing_model(self, model, test, sequence_length):
         """
             Predicts the values of a model for a given set of input data.
         
@@ -85,9 +86,12 @@ class Model:
             Returns:
             np.ndarray: The predicted values for the input data.
         """
+        _dataProcessor = DataProcessor()
+        X_test, y_test = _dataProcessor.create_sequences(test, sequence_length)
+
         predictions = model.predict(X_test)
 
-        return predictions
+        return predictions, y_test
     
     def evaluate_forecast(self, true_values, predicted_values):
         """
@@ -153,7 +157,7 @@ class ArimaModel:
                       test='adf',
                       max_p=20, max_q=10,
                       m=1,             
-                      d=1,          
+                      max_d=5,          
                       seasonal=False,   
                       start_P=0, 
                       D=None, 

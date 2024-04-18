@@ -1,11 +1,12 @@
 import time
 import pandas as pd
 import streamlit as st
+import tensorflow as tf
 from data import DataProcessor
 from model import ArimaModel, Model, GAN
 from hybrid import Hybrid
 from visualization import plot_train_test_data, plot_prediction
-from utils import ClearCache, LoadData
+from utils import ClearCache, LoadData, Score
 
 st.set_page_config(
     page_title="GAN",
@@ -71,6 +72,15 @@ if model == "Hybrid":
     "**Chọn phương pháp lai ghép:**",
     ["Tuần tự cộng", "Tuần tự nhân", "Song song"],
     on_change=ClearCache).lstrip('*').rstrip('*')
+
+    list_hybrid_method ={
+       "Tuần tự cộng": "Add",
+        "Tuần tự nhân": "Multiply",
+       "Song song": "Parallel",
+    }
+
+    method = list_hybrid_method[hybrid_method]
+    print("method", method)
             
 
 # Select input length
@@ -114,6 +124,17 @@ uploaded_file = st.file_uploader(
 
 if uploaded_file is not None:
     file_name = uploaded_file.name
+
+    list_data_name ={
+        "1_weather.csv": "weather",
+        "3_Gold_Price.csv": "weather",
+        "8_DauTho Historical Data.csv": "DauTho",
+        "9_monthly-beer-production-in-austr.csv": "monthly_beer_production",
+    }
+
+    data_name = list_data_name[file_name]
+    print("data_name", data_name)
+
     df = LoadData(uploaded_file)
     dataProcessor = DataProcessor()
     arimaModel = ArimaModel()
@@ -221,3 +242,61 @@ if uploaded_file is not None:
                 st.dataframe(df)
                 
             train_time = "{:.2f}".format(time.time() - start_time)
+    # Testing
+    st.divider()
+    st.header("Quá trình kiểm thử mô hình")
+    if st.button('Kiểm thử mô hình', type="primary"):
+        with st.spinner('Mô hình đang được kiểm thử, xin vui lòng đợi.'):
+            try:
+                if model == "GAN":
+                    w = tf.keras.models.load_model(f'./model/GAN_Model.h5')
+                try:
+                    start_time = time.time()
+                    predict, actual = _model.testing_model(w, test, 7)
+                    test_time = "{:.2f}".format(time.time() - start_time)
+
+                    st.session_state.test_time = test_time
+                    st.session_state.predict = predict
+                    st.session_state.actual = actual
+                    st.success('Thử nghiệm mô hình thành công!', icon="✅")
+                except AttributeError:
+                    st.write('Không có mô hình')
+            except AttributeError:
+                st.write('**Vui lòng train tập dữ liệu trước khi test**')
+
+    #In 5 dòng đầu của dự đoán và thực tế, vẽ biểu đồ
+    try:
+        st.subheader("")
+        predict = st.session_state.predict
+        actual = st.session_state.actual
+
+        predict = scaler.inverse_transform(predict)
+        actual = scaler.inverse_transform(actual.reshape(-1,1))
+
+        dfpredict = pd.DataFrame({'Dự đoán': predict.flatten()})
+        dfactual = pd.DataFrame({'Thực tế': actual.flatten()})
+
+        result_table = pd.concat([dfpredict, dfactual], axis=1)
+
+        st.session_state.result_table = result_table
+        st.subheader("Thông tin kết quả")
+        st.dataframe(result_table.style.background_gradient(axis=0), width=800)
+
+        st.subheader("Biểu đồ giá thực tế và dự đoán")
+        plot_prediction(predict, actual)
+
+        # Tính lỗi
+        st.subheader('Các thông số đánh giá')
+        metrics = Score(predict, actual)
+        metrics.update({"Thời gian test": st.session_state.test_time})
+        print(metrics)
+        metric_table = pd.DataFrame(metrics, index=[model])
+        st.session_state.metric_table = metric_table
+
+        st.table(metric_table)
+
+    except AttributeError:
+        predict = None
+        actual = None
+
+                

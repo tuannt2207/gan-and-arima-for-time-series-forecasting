@@ -25,6 +25,11 @@ class Hybrid:
         
         # Test Arima Model
         add_error_list, multi_error_list, prediction_list = self._arimaModel.TestArimaModel(test, train, p, d, q)
+        mae, rmse, mape, cv_rmse = self._model.evaluate_forecast(test, prediction_list)
+        print("mae:", mae)
+        print("rmse:", rmse)
+        print("mape:", mape)
+        print("cv_rmse:", cv_rmse)
 
         return prediction_list, add_error_list, multi_error_list, p, d, q
     
