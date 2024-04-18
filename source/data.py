@@ -9,17 +9,17 @@ class DataProcessor:
 
     def preprocess_data(self, data: pd.DataFrame) -> pd.DataFrame:
         """
-        Preprocess the input data by handling missing values, converting object data types to datetime, and resampling the index to daily frequency.
+            Preprocess the input data by handling missing values, converting object data types to datetime, and resampling the index to daily frequency.
 
-        Parameters
-        ----------
-        data : pd.DataFrame
-            The input data to preprocess.
+            Parameters
+            ----------
+            data : pd.DataFrame
+                The input data to preprocess.
 
-        Returns
-        -------
-        pd.DataFrame
-            The preprocessed data.
+            Returns
+            -------
+            pd.DataFrame
+                The preprocessed data.
         """
         for column in data.columns:
             if data[column].dtype == "object":
@@ -36,17 +36,17 @@ class DataProcessor:
     
     def preprocess_data(self, data):
         """
-        Preprocess the input data by handling missing values, converting object data types to datetime, and resampling the index to daily frequency.
+            Preprocess the input data by handling missing values, converting object data types to datetime, and resampling the index to daily frequency.
 
-        Parameters
-        ----------
-        data : pd.DataFrame
-            The input data to preprocess.
+            Parameters
+            ----------
+            data : pd.DataFrame
+                The input data to preprocess.
 
-        Returns
-        -------
-        pd.DataFrame
-            The preprocessed data.
+            Returns
+            -------
+            pd.DataFrame
+                The preprocessed data.
         """
         
         for column in data.columns:
@@ -67,18 +67,18 @@ class DataProcessor:
     
     def split_train_test(self, data, split_ratio = 0.8):
         """
-        Splits the input data into training and testing sets.
+            Splits the input data into training and testing sets.
 
-        Parameters
-        ----------
-        data : pd.DataFrame
-            The input data to split.
-        split_ratio : float, optional
-            The ratio of training data to testing data, by default 0.8
-        Returns
-        -------
-        tuple
-            A tuple containing the training data and testing data.
+            Parameters
+            ----------
+            data : pd.DataFrame
+                The input data to split.
+            split_ratio : float, optional
+                The ratio of training data to testing data, by default 0.8
+            Returns
+            -------
+            tuple
+                A tuple containing the training data and testing data.  
         """
         train_size = round(len(data) * split_ratio)
         data_train = data[0:train_size]
@@ -88,20 +88,41 @@ class DataProcessor:
     
     def create_sequences(self, data, sequence_length):
         """
-        Parameters
-        ----------
-        data : np.ndarray
-            The input data.
-        sequence_length : int
-            The length of the sequence.
+            Parameters
+            ----------
+            data : np.ndarray
+                The input data.
+            sequence_length : int
+                The length of the sequence.
 
-        Returns
-        -------
-        Tuple[np.ndarray, np.ndarray]
-            A tuple containing the input sequences and the output sequences.
+            Returns
+            -------
+            Tuple[np.ndarray, np.ndarray]
+                A tuple containing the input sequences and the output sequences.
         """
         X, y = [], []
         for i in range(len(data) - sequence_length):
             X.append(data[i:i + sequence_length])
             y.append(data[i + sequence_length])
         return np.array(X), np.array(y)
+    
+    def normalize_data(self, series):
+        """
+            Normalizes the input data using MinMaxScaler.
+
+            Parameters
+            ----------
+            data : np.ndarray
+                The input data to normalize.
+
+            Returns
+            -------
+            Tuple[np.ndarray, MinMaxScaler]
+                A tuple containing the normalized data and the MinMaxScaler object used for normalization.
+        """
+        data = series.values.reshape(-1, 1)
+        scaler = MinMaxScaler()
+        normalized_data = scaler.fit_transform(data)
+        normalized_series = pd.Series(normalized_data.flatten(), index=series.index)
+        
+        return normalized_series, scaler

@@ -1,5 +1,6 @@
 from pmdarima.arima import auto_arima
 import statsmodels.api as sm
+import pmdarima as pm
 import os
 import time
 import warnings
@@ -18,6 +19,7 @@ from tensorflow.keras.layers import SimpleRNN, GRU, LSTM, Bidirectional, Dense, 
 from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint
 from tensorflow.keras.optimizers import Adam
 warnings.filterwarnings("ignore")
+from data import DataProcessor
 
 
 class Model:
@@ -73,7 +75,7 @@ class Model:
 
         return model
     
-    def testing_model(self, model, X_test):
+    def testing_model(self, model, test, sequence_length):
         """
             Predicts the values of a model for a given set of input data.
         
@@ -84,9 +86,12 @@ class Model:
             Returns:
             np.ndarray: The predicted values for the input data.
         """
+        _dataProcessor = DataProcessor()
+        X_test, y_test = _dataProcessor.create_sequences(test, sequence_length)
+
         predictions = model.predict(X_test)
 
-        return predictions
+        return predictions, y_test
     
     def evaluate_forecast(self, true_values, predicted_values):
         """
@@ -148,12 +153,11 @@ class ArimaModel:
             The ARIMA model fit to the training data.
 
         """
-        print(type(training_data))
         model = auto_arima(training_data, start_p=1, start_q=1,
                       test='adf',
-                      max_p=7, max_q=7,
+                      max_p=20, max_q=10,
                       m=1,             
-                      d=1,          
+                      max_d=5,          
                       seasonal=False,   
                       start_P=0, 
                       D=None, 
@@ -207,11 +211,11 @@ class ArimaModel:
             
             # Dữ liệu cho tuần tự tự nhân
             multi_error = i/predicted_value
-            multi_error_list.append(add_error)
+            multi_error_list.append(multi_error)
             
             prediction_list.append(predicted_value)
             training_data.append(i)
-            print('predicted=%f, expected=%f error=%f' % (predicted_value , i ,add_error))
+            print('predicted=%f, expected=%f add_error=%f multi_error=%f' % (predicted_value , i ,add_error, multi_error))
             
         return add_error_list, multi_error_list, prediction_list
     
@@ -282,7 +286,7 @@ class GAN:
         return self.cross_entropy(tf.ones_like(fake_output), fake_output)
 
     @tf.function
-    def train_step(self, real_x, real_y, yc):
+    def train_step(self, real_x, real_y, yc, X_val, y_val):
         """
         The training step used during the GAN training process.
 
@@ -307,8 +311,7 @@ class GAN:
         with tf.GradientTape() as gen_tape, tf.GradientTape() as disc_tape:
             generated_data = self.generator(real_x, training=True)
             generated_data_reshape = tf.reshape(generated_data, [generated_data.shape[0], generated_data.shape[1], 1])
-            print('yc shape', yc.shape)
-            print('generated_data_reshape shape', generated_data_reshape.shape)
+
             d_fake_input = tf.concat([tf.cast(generated_data_reshape, tf.float64), yc], axis=1)
             real_y_reshape = tf.reshape(real_y, [real_y.shape[0], real_y.shape[1], 1])
             d_real_input = tf.concat([real_y_reshape, yc], axis=1)
@@ -328,9 +331,13 @@ class GAN:
         self.generator_optimizer.apply_gradients(zip(gradients_of_generator, self.generator.trainable_variables))
         self.discriminator_optimizer.apply_gradients(
             zip(gradients_of_discriminator, self.discriminator.trainable_variables))
-        return real_y, generated_data, {'d_loss': disc_loss, 'g_loss': gen_loss}
+        
+        # Validate
+        generated_val_data = self.generator(X_val, training=False)
 
-    def train(self, real_x, real_y, yc, opt):
+        return y_val, generated_val_data, {'d_loss': disc_loss, 'g_loss': gen_loss}
+
+    def train(self, real_x, real_y, yc, opt, X_val, y_val):
         """
         The main training method used to train the GAN.
 
@@ -362,7 +369,7 @@ class GAN:
         wait = 0
 
         for epoch in range(epochs):            
-            real_price, fake_price, loss = self.train_step(real_x, real_y, yc)
+            real_price, fake_price, loss = self.train_step(real_x, real_y, yc, X_val, y_val)
             new_loss = self.calculate_rmse(real_price, fake_price)
             
             if new_loss < best_loss:
@@ -412,8 +419,7 @@ class GAN:
 
         return rmse
     
-    @staticmethod
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator, type_generator, type_discriminator):
+    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
@@ -452,7 +458,7 @@ class GAN:
                     opt = {"lr": lr, "epoch": epochs, 'bs': bs}
                     print("epoch: ", epochs," lr: ", lr," bs: ", bs)
                     gan = GAN(generator, discriminator, opt)
-                    model, loss, _ = gan.train(real_x, real_y, yc, opt, type_generator, type_discriminator)
+                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val)
 
                     if loss < best_loss:
                         best_loss = loss
@@ -460,6 +466,7 @@ class GAN:
                         best_bs = bs
                         best_epoch = epochs
                         best_model = model
+                        tf.keras.models.save_model(model, f'./model/GAN_Model_Optimal.h5')
 
         return best_model, best_epoch, best_lr, best_bs
     
