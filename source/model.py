@@ -1,5 +1,6 @@
 from pmdarima.arima import auto_arima
 import statsmodels.api as sm
+import pmdarima as pm
 import os
 import time
 import warnings
@@ -206,11 +207,11 @@ class ArimaModel:
             
             # Dữ liệu cho tuần tự tự nhân
             multi_error = i/predicted_value
-            multi_error_list.append(add_error)
+            multi_error_list.append(multi_error)
             
             prediction_list.append(predicted_value)
             training_data.append(i)
-            print('predicted=%f, expected=%f error=%f' % (predicted_value , i ,add_error))
+            print('predicted=%f, expected=%f add_error=%f multi_error=%f' % (predicted_value , i ,add_error, multi_error))
             
         return add_error_list, multi_error_list, prediction_list
     
@@ -437,9 +438,9 @@ class GAN:
         best_bs (int): The best batch size based on the validation loss.
 
         """
-        lr_grid = [0.001]#[0.0005, 0.001, 0.0015, 0.002]
-        bs_grid = [64]#[32, 64, 128]
-        epochs_grid = [50]#[10, 50, 100]
+        lr_grid = [0.0005, 0.001, 0.0015, 0.002]
+        bs_grid = [32, 64, 128]
+        epochs_grid = [10, 50, 100]
 
         best_loss = float('inf')
         best_epoch = None

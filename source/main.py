@@ -108,7 +108,7 @@ with col24:
 
 # Body
 # Upload file
-st.header("1. Dữ liệu")
+st.header("Dữ liệu")
 uploaded_file = st.file_uploader(
     "Chọn tệp dữ liệu", type=["csv"], on_change=ClearCache)
 
@@ -151,6 +151,7 @@ if uploaded_file is not None:
         st.header("Quá trình Optimize")
         if st.button('Optimize', type="primary"):
             with st.spinner('Mô hình đang được optimize, xin vui lòng đợi.'):
+                start_time = time.time()
                 
                 hybrid = Hybrid()
                 if hybrid_method == 'Tuần tự cộng':
@@ -174,10 +175,12 @@ if uploaded_file is not None:
                 st.subheader("Thông số đánh giá")
                 st.dataframe(df)
                 st.success('Optimize thành công!', icon="✅")
+                
+                train_time = "{:.2f}".format(time.time() - start_time)
 
     # Training
     st.divider()
-    st.header("2. Quá trình huấn luyện mô hình")
+    st.header("Quá trình huấn luyện mô hình")
     if st.button('Huấn luyện Mô Hình với tham số tự chọn', type="primary"):
         with st.spinner('Mô hình đang được huấn luyện, xin vui lòng đợi.'):
             start_time = time.time()
@@ -197,11 +200,11 @@ if uploaded_file is not None:
             elif model == 'Hybrid':
                 hybrid = Hybrid()
                 if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, train, test, validate, 7)
+                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
                 elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, train, test, validate, 7)
+                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
                 elif hybrid_method == 'Song song':
-                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7)
+                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
                 
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
