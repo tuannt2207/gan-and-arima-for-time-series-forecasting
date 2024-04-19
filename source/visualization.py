@@ -1,6 +1,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 import pandas as pd
+import numpy as np
 
 def plot_train_test_data(train, test):
     """
@@ -38,6 +39,9 @@ def plot_train_test_data(train, test):
     st.plotly_chart(fig)
     
 def plot_prediction(predict, actual):
+    predict = np.array(predict)
+    actual = np.array(actual)
+    
     predict = predict.reshape(-1)
     actual = actual.reshape(-1)
     print("test visualization", actual)

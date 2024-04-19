@@ -7,6 +7,7 @@ from model import ArimaModel, Model, GAN
 from hybrid import Hybrid
 from visualization import plot_train_test_data, plot_prediction
 from utils import ClearCache, LoadData, Score
+import matplotlib.pyplot as plt
 
 st.set_page_config(
     page_title="GAN",
@@ -221,12 +222,18 @@ if uploaded_file is not None:
             elif model == 'Hybrid':
                 hybrid = Hybrid()
                 if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
+                    p, d, q, ganModel = hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
+                    prediction_hybrid = hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, 'AddModel')
+
                 elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
+                    p, d, q, ganModel = hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
+                    prediction_hybrid = hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, 'MultiModel')
+
                 elif hybrid_method == 'Song song':
-                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
-                
+                    p, d, q, ganModel = hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
+                    prediction_hybrid = hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, 'ParallelModel')
+
+
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
                 plot_prediction(prediction_hybrid, test[7:])
