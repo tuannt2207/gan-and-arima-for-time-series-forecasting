@@ -75,13 +75,12 @@ if model == "Hybrid":
     on_change=ClearCache).lstrip('*').rstrip('*')
 
     list_hybrid_method ={
-       "Tuần tự cộng": "Add",
-        "Tuần tự nhân": "Multiply",
-       "Song song": "Parallel",
+       "Tuần tự cộng": "AddModel",
+        "Tuần tự nhân": "MultiplyModel",
+       "Song song": "ParallelModel",
     }
 
-    method = list_hybrid_method[hybrid_method]
-    print("method", method)
+    hybrid_method = list_hybrid_method[hybrid_method]
             
 
 # Select input length
@@ -141,6 +140,8 @@ if uploaded_file is not None:
     arimaModel = ArimaModel()
     _model = Model()
     data = dataProcessor.preprocess_data(df)
+    _hybrid = Hybrid()
+
 
     # Data Information
     st.subheader('Thông tin tập dữ liệu ')
@@ -175,27 +176,26 @@ if uploaded_file is not None:
             with st.spinner('Mô hình đang được optimize, xin vui lòng đợi.'):
                 start_time = time.time()
                 
-                hybrid = Hybrid()
-                if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
-                elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
-                elif hybrid_method == 'Song song':
-                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+                if hybrid_method == 'AddModel':
+                    prediction_hybrid = _hybrid.addModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+                elif hybrid_method == 'MultiplyModel':
+                    prediction_hybrid = _hybrid.multiModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+                elif hybrid_method == 'ParallelModel':
+                    prediction_hybrid = _hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
                 
-                # Visualization of predict and actual values
-                st.subheader("Đồ thị dự đoán và thực tế")
-                plot_prediction(prediction_hybrid, test[7:])
+                # # Visualization of predict and actual values
+                # st.subheader("Đồ thị dự đoán và thực tế")
+                # plot_prediction(prediction_hybrid, test[7:])
                                          
-                # Evaluate forecast
-                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
-                data = {
-                    'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
-                    'Value': [mae, rmse, mape, cv_rmse] 
-                }
-                df = pd.DataFrame(data)
-                st.subheader("Thông số đánh giá")
-                st.dataframe(df)
+                # # Evaluate forecast
+                # mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
+                # data = {
+                #     'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
+                #     'Value': [mae, rmse, mape, cv_rmse] 
+                # }
+                # df = pd.DataFrame(data)
+                # st.subheader("Thông số đánh giá")
+                # st.dataframe(df)
                 st.success('Optimize thành công!', icon="✅")
                 
                 train_time = "{:.2f}".format(time.time() - start_time)
@@ -220,34 +220,16 @@ if uploaded_file is not None:
             elif model == 'GAN':
                 train = _model.GAN_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
-                hybrid = Hybrid()
-                if hybrid_method == 'Tuần tự cộng':
-                    p, d, q, ganModel = hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
-                    prediction_hybrid = hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, 'AddModel')
+                if hybrid_method == 'AddModel':
+                    p, d, q, ganModel = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, 7)
 
-                elif hybrid_method == 'Tuần tự nhân':
-                    p, d, q, ganModel = hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
-                    prediction_hybrid = hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, 'MultiModel')
+                elif hybrid_method == 'MultiplyModel':
+                    p, d, q, ganModel = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, 7)
 
-                elif hybrid_method == 'Song song':
-                    p, d, q, ganModel = hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
-                    prediction_hybrid = hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, 'ParallelModel')
-
-
-                # Visualization of predict and actual values
-                st.subheader("Đồ thị dự đoán và thực tế")
-                plot_prediction(prediction_hybrid, test[7:])
-                                         
-                # Evaluate forecast
-                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
-                data = {
-                    'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
-                    'Value': [mae, rmse, mape, cv_rmse] 
-                }
-                df = pd.DataFrame(data)
-                st.subheader("Thông số đánh giá")
-                st.dataframe(df)
-                
+                elif hybrid_method == 'ParallelModel':
+                    p, d, q, ganModel = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, 7)
+            
+            st.success('Huấn luyện mô hình thành công!', icon="✅")
             train_time = "{:.2f}".format(time.time() - start_time)
     # Testing
     st.divider()
@@ -255,55 +237,79 @@ if uploaded_file is not None:
     if st.button('Kiểm thử mô hình', type="primary"):
         with st.spinner('Mô hình đang được kiểm thử, xin vui lòng đợi.'):
             try:
-                if model == "GAN":
-                    w = tf.keras.models.load_model(f'./model/GAN_Model.h5')
+                start_time = time.time()
                 try:
-                    start_time = time.time()
-                    predict, actual = _model.testing_model(w, test, 7)
-                    test_time = "{:.2f}".format(time.time() - start_time)
+                    if model == "GAN":
+                        ganModel = tf.keras.models.load_model(f'./model/GAN_Model.h5')
+                        predict, actual = _model.testing_model(ganModel, test, 7)
+                    elif model == "Hybrid":
+                        p, d, q = _hybrid.TrainArima(train)
+                        ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
+                        predict, actual = _hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, hybrid_method)
 
-                    st.session_state.test_time = test_time
-                    st.session_state.predict = predict
-                    st.session_state.actual = actual
-                    st.success('Thử nghiệm mô hình thành công!', icon="✅")
                 except AttributeError:
                     st.write('Không có mô hình')
+                
+                test_time = "{:.2f}".format(time.time() - start_time)
+
+                st.session_state.test_time = test_time
+                st.session_state.predict = predict
+                st.session_state.actual = actual
+                st.success('Thử nghiệm mô hình thành công!', icon="✅")
+
+                # # # Result
+                # predict = scaler.inverse_transform(predict.reshape(-1,1))
+                # actual = scaler.inverse_transform(actual.reshape(-1,1))
+
+                # dfpredict = pd.DataFrame({'Dự đoán': predict.flatten()})
+                # dfactual = pd.DataFrame({'Thực tế': actual.flatten()})
+
+                # result_table = pd.concat([dfpredict, dfactual], axis=1)
+
+                # st.session_state.result_table = result_table
+                # st.subheader("Thông tin kết quả")
+                # st.dataframe(result_table.style.background_gradient(axis=0), width=800)
+
+                # Visualization of predict and actual values
+                st.subheader("Đồ thị dự đoán và thực tế")
+                plot_prediction(predict, actual)
+                                            
+                # Evaluate forecast
+                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], predict)                
+                data = {
+                    'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
+                    'Value': [mae, rmse, mape, cv_rmse] 
+                }
+                df = pd.DataFrame(data)
+                st.subheader("Thông số đánh giá")
+                st.dataframe(df)
             except AttributeError:
                 st.write('**Vui lòng train tập dữ liệu trước khi test**')
 
-    #In 5 dòng đầu của dự đoán và thực tế, vẽ biểu đồ
-    try:
-        st.subheader("")
-        predict = st.session_state.predict
-        actual = st.session_state.actual
+    # #In 5 dòng đầu của dự đoán và thực tế, vẽ biểu đồ
+    # try:
+    #     st.subheader("")
+    #     predict = st.session_state.predict
+    #     actual = st.session_state.actual
 
-        predict = scaler.inverse_transform(predict)
-        actual = scaler.inverse_transform(actual.reshape(-1,1))
+    #     predict = scaler.inverse_transform(predict.reshape(-1,1))
+    #     actual = scaler.inverse_transform(actual.reshape(-1,1))
 
-        dfpredict = pd.DataFrame({'Dự đoán': predict.flatten()})
-        dfactual = pd.DataFrame({'Thực tế': actual.flatten()})
+    #     # st.subheader("Biểu đồ giá thực tế và dự đoán")
+    #     # plot_prediction(predict, actual)
 
-        result_table = pd.concat([dfpredict, dfactual], axis=1)
+    #     # Tính lỗi
+    #     st.subheader('Các thông số đánh giá')
+    #     metrics = Score(predict, actual)
+    #     metrics.update({"Thời gian test": st.session_state.test_time})
+    #     print(metrics)
+    #     metric_table = pd.DataFrame(metrics, index=[model])
+    #     st.session_state.metric_table = metric_table
+    
+    #     st.table(metric_table)
 
-        st.session_state.result_table = result_table
-        st.subheader("Thông tin kết quả")
-        st.dataframe(result_table.style.background_gradient(axis=0), width=800)
-
-        st.subheader("Biểu đồ giá thực tế và dự đoán")
-        plot_prediction(predict, actual)
-
-        # Tính lỗi
-        st.subheader('Các thông số đánh giá')
-        metrics = Score(predict, actual)
-        metrics.update({"Thời gian test": st.session_state.test_time})
-        print(metrics)
-        metric_table = pd.DataFrame(metrics, index=[model])
-        st.session_state.metric_table = metric_table
-
-        st.table(metric_table)
-
-    except AttributeError:
-        predict = None
-        actual = None
+    # except AttributeError:
+    #     predict = None
+    #     actual = None
 
                 
