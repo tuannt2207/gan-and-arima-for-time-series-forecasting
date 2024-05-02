@@ -38,8 +38,7 @@ def plot_train_test_data(train, test):
     )
     st.plotly_chart(fig)
     
-def plot_prediction(predict, actual):
-
+def plot_prediction(predict, actual):    
     predict = np.array(predict)
     actual = np.array(actual)
     

@@ -127,5 +127,5 @@ class Hybrid:
             omega = self.omegaCalculation(predictArima[:sequence_length], predictGan, test[:sequence_length])
             predictFinal = [x*omega + y*(1-omega) for x, y in zip(predictArima[sequence_length:], predictGan)]
 
-        return predictFinal, y_test
+        return predictFinal
         

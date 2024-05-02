@@ -182,20 +182,7 @@ if uploaded_file is not None:
                     prediction_hybrid = _hybrid.multiModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
                 elif hybrid_method == 'ParallelModel':
                     prediction_hybrid = _hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
-                
-                # # Visualization of predict and actual values
-                # st.subheader("Đồ thị dự đoán và thực tế")
-                # plot_prediction(prediction_hybrid, test[7:])
-                                         
-                # # Evaluate forecast
-                # mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
-                # data = {
-                #     'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
-                #     'Value': [mae, rmse, mape, cv_rmse] 
-                # }
-                # df = pd.DataFrame(data)
-                # st.subheader("Thông số đánh giá")
-                # st.dataframe(df)
+            
                 st.success('Optimize thành công!', icon="✅")
                 
                 train_time = "{:.2f}".format(time.time() - start_time)
@@ -245,7 +232,8 @@ if uploaded_file is not None:
                     elif model == "Hybrid":
                         p, d, q = _hybrid.TrainArima(train)
                         ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
-                        predict, actual = _hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, hybrid_method)
+                        predict = _hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, hybrid_method)
+                        print("train predict", predict)
 
                 except AttributeError:
                     st.write('Không có mô hình')
@@ -254,7 +242,6 @@ if uploaded_file is not None:
 
                 st.session_state.test_time = test_time
                 st.session_state.predict = predict
-                st.session_state.actual = actual
                 st.success('Thử nghiệm mô hình thành công!', icon="✅")
 
                 # # # Result
@@ -272,7 +259,7 @@ if uploaded_file is not None:
 
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
-                plot_prediction(predict, actual)
+                plot_prediction(predict, test[7:])
                                             
                 # Evaluate forecast
                 mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], predict)                
