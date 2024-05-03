@@ -163,6 +163,9 @@ if uploaded_file is not None:
     # Train/Test Data
     train, test = dataProcessor.split_train_test(scale_data, split_ratio)
     plot_train_test_data(train, test)
+    
+    # Get Index Train/Test Data
+    train_index, test_index = dataProcessor.get_index(data, split_ratio, input_dim)
 
     # Validate Data
     validate_len = int(len(train)*0.8)
@@ -230,10 +233,10 @@ if uploaded_file is not None:
                         ganModel = tf.keras.models.load_model(f'./model/GAN_Model.h5')
                         predict, actual = _model.testing_model(ganModel, test, input_dim)
                     elif model == "Hybrid":
-                        p, d, q = _hybrid.TrainArima(train)
+                        # p, d, q = _hybrid.TrainArima(train)
+                        p, d, q = 2, 0, 1
                         ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
                         predict = _hybrid.TestHybridModel(test, train, input_dim, p, d, q, ganModel, hybrid_method)
-                        print("train predict", predict)
 
                 except AttributeError:
                     st.write('Không có mô hình')
@@ -256,12 +259,16 @@ if uploaded_file is not None:
                 # st.session_state.result_table = result_table
                 # st.subheader("Thông tin kết quả")
                 # st.dataframe(result_table.style.background_gradient(axis=0), width=800)
+                
+                # Denormalize data
+                denormalized_test = dataProcessor.denormalize_data(test, scaler)
+                denormalized_predict = dataProcessor.denormalize_data(predict, scaler)
 
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
-                plot_prediction(predict, test[input_dim:])
+                plot_prediction(denormalized_predict, denormalized_test[input_dim:], test_index)
                                             
-                # Evaluate forecast
+                # Evaluate forecast                
                 mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[input_dim:], predict)                
                 data = {
                     'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],

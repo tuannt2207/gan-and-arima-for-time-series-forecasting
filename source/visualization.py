@@ -38,18 +38,7 @@ def plot_train_test_data(train, test):
     )
     st.plotly_chart(fig)
     
-def plot_prediction(predict, actual):    
-    predict = np.array(predict)
-    actual = np.array(actual)
-    
-    predict = predict.reshape(-1)
-    actual = actual.reshape(-1)
-    
-    print("test visualization", type(actual))
-    print("predict visualization", type(predict))
-    print("test visualization", len(actual))
-    print("predict visualization", len(predict))
-
+def plot_prediction(predict, actual, index):
     """
         Plots the predicted and actual values as a line chart.
 
@@ -60,7 +49,18 @@ def plot_prediction(predict, actual):
         Returns:
             None
     """
-    df = pd.DataFrame({"Dự đoán": predict, "Thực Tế": actual})    
+    predict = np.array(predict)
+    actual = np.array(actual)
+    
+    predict = predict.reshape(-1)
+    actual = actual.reshape(-1)
+    
+    print("test visualization", type(actual))
+    print("predict visualization", type(predict))
+    print("test visualization", len(actual))
+    print("predict visualization", len(predict))
+    
+    df = pd.DataFrame({"Dự đoán": predict, "Thực Tế": actual}, index=index)    
     st.line_chart(df, use_container_width=True)
     
 def display_best_info(best_epoch, best_lr, best_bs):
