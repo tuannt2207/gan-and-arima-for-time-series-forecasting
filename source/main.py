@@ -87,7 +87,7 @@ if model == "Hybrid":
 col11, col21 = st.sidebar.columns(2)
 with col11:
     input_dim = st.number_input('**Số ngày dùng để dự đoán:**',
-                            value=10, step=1, min_value=1, on_change=ClearCache)
+                            value=7, step=1, min_value=1, on_change=ClearCache)
 
 with col21:
     output_dim = st.number_input('**Số ngày muốn dự đoán:**', value=1,
@@ -208,13 +208,13 @@ if uploaded_file is not None:
                 train = _model.GAN_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
                 if hybrid_method == 'AddModel':
-                    p, d, q, ganModel = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, 7)
+                    p, d, q, ganModel = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
 
                 elif hybrid_method == 'MultiplyModel':
-                    p, d, q, ganModel = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, 7)
+                    p, d, q, ganModel = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
 
                 elif hybrid_method == 'ParallelModel':
-                    p, d, q, ganModel = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, 7)
+                    p, d, q, ganModel = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
             
             st.success('Huấn luyện mô hình thành công!', icon="✅")
             train_time = "{:.2f}".format(time.time() - start_time)
@@ -228,11 +228,11 @@ if uploaded_file is not None:
                 try:
                     if model == "GAN":
                         ganModel = tf.keras.models.load_model(f'./model/GAN_Model.h5')
-                        predict, actual = _model.testing_model(ganModel, test, 7)
+                        predict, actual = _model.testing_model(ganModel, test, input_dim)
                     elif model == "Hybrid":
                         p, d, q = _hybrid.TrainArima(train)
                         ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
-                        predict = _hybrid.TestHybridModel(test, train, 7, p, d, q, ganModel, hybrid_method)
+                        predict = _hybrid.TestHybridModel(test, train, input_dim, p, d, q, ganModel, hybrid_method)
                         print("train predict", predict)
 
                 except AttributeError:
@@ -259,10 +259,10 @@ if uploaded_file is not None:
 
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
-                plot_prediction(predict, test[7:])
+                plot_prediction(predict, test[input_dim:])
                                             
                 # Evaluate forecast
-                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], predict)                
+                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[input_dim:], predict)                
                 data = {
                     'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
                     'Value': [mae, rmse, mape, cv_rmse] 
