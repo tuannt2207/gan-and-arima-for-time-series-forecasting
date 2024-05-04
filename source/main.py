@@ -137,16 +137,15 @@ if uploaded_file is not None:
     df = LoadData(uploaded_file)
     dataProcessor = DataProcessor()
     arimaModel = ArimaModel()
-    _model = Model()
 
     if data_name == "weather":
         selected_province = st.selectbox("Choose province:", df["province"].unique())
-        data = df[df["province"] == selected_province]
+        df = df[df["province"] == selected_province]
 
-        data = data.drop(columns=["province"])
+        df = df.drop(columns=["province"])
         
 
-    data = dataProcessor.preprocess_data(data)
+    data = dataProcessor.preprocess_data(df)
     _hybrid = Hybrid()
 
     # Data Information
@@ -176,6 +175,10 @@ if uploaded_file is not None:
     # Validate Data
     validate_len = int(len(train)*0.8)
     train, validate = train[:validate_len] , train[validate_len:]
+
+    # Create Object Model
+    _model = Model(train, test, input_dim)
+
     
     # Optimize
     if model == "Hybrid":
@@ -194,7 +197,8 @@ if uploaded_file is not None:
             
                 st.success('Optimize thành công!', icon="✅")
                 
-                train_time = "{:.2f}".format(time.time() - start_time)
+                optimize_time = "{:.2f}".format(time.time() - start_time)
+                st.write('Thời gian train', optimize_time)
 
     # Training
     st.divider()
@@ -204,17 +208,17 @@ if uploaded_file is not None:
             start_time = time.time()
 
             if model == 'RNN':
-                train = _model.RNN_Model(input_dim , output_dim , feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.RNN_Model(data_name, input_dim , output_dim , feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'LSTM':
-                train = _model.LSTM_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.LSTM_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'BiLSTM':
-                train = _model.BiLSTM_Model(input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.BiLSTM_Model(data_name, input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'GRU':
-                train = _model.GRU_Model(input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.GRU_Model(data_name, input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'FFNN':
-                train = _model.FFNN_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.FFNN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'GAN':
-                train = _model.GAN_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
+                train = _model.GAN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
                 if hybrid_method == 'AddModel':
                     p, d, q, ganModel = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
@@ -225,8 +229,10 @@ if uploaded_file is not None:
                 elif hybrid_method == 'ParallelModel':
                     p, d, q, ganModel = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
             
-            st.success('Huấn luyện mô hình thành công!', icon="✅")
             train_time = "{:.2f}".format(time.time() - start_time)
+            st.success('Huấn luyện mô hình thành công!', icon="✅")
+            st.write('Thời gian train', train_time)
+
     # Testing
     st.divider()
     st.header("Quá trình kiểm thử mô hình")
@@ -237,12 +243,15 @@ if uploaded_file is not None:
                 try:
                     if model == "GAN":
                         ganModel = tf.keras.models.load_model(f'./model/GAN_Model.h5')
-                        predict, actual = _model.testing_model(ganModel, test, input_dim)
+                        predict = _model.testing_model(ganModel, test, input_dim, model)
                     elif model == "Hybrid":
                         # p, d, q = _hybrid.TrainArima(train)
                         p, d, q = 2, 0, 1
                         ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
                         predict = _hybrid.TestHybridModel(test, train, input_dim, p, d, q, ganModel, hybrid_method)
+                    else:
+                        deepModel = tf.keras.models.load_model(f'./model/{model}_Model_{data_name}.h5')
+                        predict = _model.testing_model(deepModel, test, input_dim, model)
 
                 except AttributeError:
                     st.write('Không có mô hình')
@@ -252,6 +261,7 @@ if uploaded_file is not None:
                 st.session_state.test_time = test_time
                 st.session_state.predict = predict
                 st.success('Thử nghiệm mô hình thành công!', icon="✅")
+                st.write('Thời gian test', test_time)
                 
                 # Denormalize data
                 denormalized_test = dataProcessor.denormalize_data(test, scaler)
