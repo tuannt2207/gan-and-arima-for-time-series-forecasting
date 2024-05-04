@@ -133,15 +133,21 @@ if uploaded_file is not None:
     }
 
     data_name = list_data_name[file_name]
-    print("data_name", data_name)
 
     df = LoadData(uploaded_file)
     dataProcessor = DataProcessor()
     arimaModel = ArimaModel()
     _model = Model()
-    data = dataProcessor.preprocess_data(df)
-    _hybrid = Hybrid()
 
+    if data_name == "weather":
+        selected_province = st.selectbox("Choose province:", df["province"].unique())
+        data = df[df["province"] == selected_province]
+
+        data = data.drop(columns=["province"])
+        
+
+    data = dataProcessor.preprocess_data(data)
+    _hybrid = Hybrid()
 
     # Data Information
     st.subheader('Thông tin tập dữ liệu ')
@@ -246,19 +252,6 @@ if uploaded_file is not None:
                 st.session_state.test_time = test_time
                 st.session_state.predict = predict
                 st.success('Thử nghiệm mô hình thành công!', icon="✅")
-
-                # # # Result
-                # predict = scaler.inverse_transform(predict.reshape(-1,1))
-                # actual = scaler.inverse_transform(actual.reshape(-1,1))
-
-                # dfpredict = pd.DataFrame({'Dự đoán': predict.flatten()})
-                # dfactual = pd.DataFrame({'Thực tế': actual.flatten()})
-
-                # result_table = pd.concat([dfpredict, dfactual], axis=1)
-
-                # st.session_state.result_table = result_table
-                # st.subheader("Thông tin kết quả")
-                # st.dataframe(result_table.style.background_gradient(axis=0), width=800)
                 
                 # Denormalize data
                 denormalized_test = dataProcessor.denormalize_data(test, scaler)
@@ -280,30 +273,5 @@ if uploaded_file is not None:
             except AttributeError:
                 st.write('**Vui lòng train tập dữ liệu trước khi test**')
 
-    # #In 5 dòng đầu của dự đoán và thực tế, vẽ biểu đồ
-    # try:
-    #     st.subheader("")
-    #     predict = st.session_state.predict
-    #     actual = st.session_state.actual
-
-    #     predict = scaler.inverse_transform(predict.reshape(-1,1))
-    #     actual = scaler.inverse_transform(actual.reshape(-1,1))
-
-    #     # st.subheader("Biểu đồ giá thực tế và dự đoán")
-    #     # plot_prediction(predict, actual)
-
-    #     # Tính lỗi
-    #     st.subheader('Các thông số đánh giá')
-    #     metrics = Score(predict, actual)
-    #     metrics.update({"Thời gian test": st.session_state.test_time})
-    #     print(metrics)
-    #     metric_table = pd.DataFrame(metrics, index=[model])
-    #     st.session_state.metric_table = metric_table
-    
-    #     st.table(metric_table)
-
-    # except AttributeError:
-    #     predict = None
-    #     actual = None
 
                 
