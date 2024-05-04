@@ -23,6 +23,105 @@ from data import DataProcessor
 
 
 class Model:
+    def __init__(self, train=None, test=None, sequence_length=None):
+        if train != None:
+            dataProcessor = DataProcessor()
+            self.X_train, self.y_train = dataProcessor.create_sequences(train, sequence_length)
+            self.X_test, self.y_test = dataProcessor.create_sequences(train, sequence_length)
+    
+    def RNN_Model(self, data_name, input_dim=10, output_dim=1, feature_size=1, epochs=50, batch_size=32, activation='relu', learning_rate=0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(SimpleRNN(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(SimpleRNN(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/RNN_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[checkpoint])
+        
+        # Lấy số epoch tốt nhất
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+        return model, best_epoch
+    
+    def LSTM_Model(self, data_name, input_dim=10, output_dim=1, feature_size=1, epochs=50, batch_size=32, activation='relu', learning_rate=0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(LSTM(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(LSTM(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/LSTM_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[checkpoint])
+
+        # Lấy số epoch tốt nhất từ callback EarlyStopping
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+
+        return model, best_epoch + 1
+
+    def GRU_Model(self, data_name, input_dim = 10, output_dim = 1, feature_size = 1, epochs = 50, batch_size = 32, activation = 'relu', learning_rate = 0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(GRU(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(GRU(units=64, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(Dense(32))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(lr=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/GRU_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[ checkpoint])
+
+        # Lấy số epoch tốt nhất từ callback EarlyStopping
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+
+        return model, best_epoch 
+
+    def FFNN_Model(self, data_name, input_dim = 10, output_dim = 1, feature_size = 1, epochs = 50, batch_size = 32, activation = 'relu', learning_rate = 0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(Dense(units=128, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(Dense(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/FFNN_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[checkpoint])
+
+        
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+
+        return model, best_epoch
+    
+    def RNN_Model_Optimizer(self, input_dim=10, output_dim=1, feature_size=1, epochs=50, batch_size=32, activation='relu', learning_rate=0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(SimpleRNN(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(SimpleRNN(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        return model
+    
     def make_generator_model(self, input_dim, output_dim) -> tf.keras.models.Model:
         """
         Creates a generator model with the specified input and output dimensions.
@@ -75,7 +174,7 @@ class Model:
 
         return model
     
-    def testing_model(self, model, test, sequence_length):
+    def testing_model(self, model, test, sequence_length, model_name):
         """
             Predicts the values of a model for a given set of input data.
         
@@ -86,12 +185,15 @@ class Model:
             Returns:
             np.ndarray: The predicted values for the input data.
         """
+
         _dataProcessor = DataProcessor()
         X_test, y_test = _dataProcessor.create_sequences(test, sequence_length)
 
         predictions = model.predict(X_test)
+        if(model_name == "FFNN"):
+            predictions = predictions[:, -1, :]
 
-        return predictions, y_test
+        return predictions
     
     def evaluate_forecast(self, true_values, predicted_values):
         """
