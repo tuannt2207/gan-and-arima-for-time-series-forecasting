@@ -1,10 +1,12 @@
 import time
+import pickle
 import pandas as pd
 import streamlit as st
 import tensorflow as tf
 from data import DataProcessor
 from model import ArimaModel, Model, GAN
 from hybrid import Hybrid
+import pmdarima as pm
 from visualization import plot_train_test_data, plot_prediction
 from utils import ClearCache, LoadData, Score, stdout_redirect
 import matplotlib.pyplot as pltfrom 
@@ -213,6 +215,8 @@ if uploaded_file is not None:
                 st.write('Thời gian train', optimize_time)
 
     # Training
+    if 'train_time' not in st.session_state:
+        st.session_state.train_time = None
     st.divider()
     st.header("Quá trình huấn luyện mô hình")
     if st.button('Huấn luyện Mô Hình với tham số tự chọn', type="primary"):
@@ -233,13 +237,13 @@ if uploaded_file is not None:
                 train = _model.GAN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
                 if hybrid_method == 'AddModel':
-                    p, d, q, ganModel = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
+                    p, d, q, train = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
 
                 elif hybrid_method == 'MultiplyModel':
-                    p, d, q, ganModel = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
+                    p, d, q, train = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
 
                 elif hybrid_method == 'ParallelModel':
-                    p, d, q, ganModel = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
+                    p, d, q, train = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
             
             train_time = "{:.2f}".format(time.time() - start_time)
             st.session_state.w, st.session_state.best_epoch = train
@@ -273,7 +277,8 @@ if uploaded_file is not None:
                         predict = _model.testing_model(ganModel, test, input_dim, model)
                     elif model == "Hybrid":
                         # p, d, q = _hybrid.TrainArima(train)
-                        p, d, q = 2, 0, 1
+                        with open('./model/Arima_Model.pkl', 'rb') as pkl:
+                            p, d, q = pickle.load(pkl).order
                         ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
                         predict = _hybrid.TestHybridModel(test, train, input_dim, p, d, q, ganModel, hybrid_method)
                     else:

@@ -3,6 +3,7 @@ import statsmodels.api as sm
 import pmdarima as pm
 import os
 import time
+import pickle
 import warnings
 import numpy as np
 import pandas as pd
@@ -329,7 +330,10 @@ class ArimaModel:
                       error_action='ignore',  
                       suppress_warnings=True, 
                       stepwise=True)
-
+        
+        with open('./model/Arima_Model.pkl', 'wb') as pkl:
+            pickle.dump(model, pkl)
+        
         return model
     
     def TestArimaModel(self, test, training_data, p, d, q):
@@ -584,7 +588,7 @@ class GAN:
 
         return rmse
     
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val):
+    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val, type_generator, type_discriminato):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
@@ -623,7 +627,7 @@ class GAN:
                     opt = {"lr": lr, "epoch": epochs, 'bs': bs}
                     print("epoch: ", epochs," lr: ", lr," bs: ", bs)
                     gan = GAN(generator, discriminator, opt)
-                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val)
+                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminato)
 
                     if loss < best_loss:
                         best_loss = loss
