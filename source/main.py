@@ -6,8 +6,8 @@ from data import DataProcessor
 from model import ArimaModel, Model, GAN
 from hybrid import Hybrid
 from visualization import plot_train_test_data, plot_prediction
-from utils import ClearCache, LoadData, Score
-import matplotlib.pyplot as plt
+from utils import ClearCache, LoadData, Score, stdout_redirect
+import matplotlib.pyplot as pltfrom 
 
 st.set_page_config(
     page_title="GAN",
@@ -73,6 +73,18 @@ if model == "Hybrid":
     "**Chọn phương pháp lai ghép:**",
     ["Tuần tự cộng", "Tuần tự nhân", "Song song"],
     on_change=ClearCache).lstrip('*').rstrip('*')
+
+    col01, col02 = st.sidebar.columns(2)
+    with col01:
+        generator = st.selectbox(
+        "**Chọn Generator:**",
+        ["RNN", "GRU", "FFNN"],
+        on_change=ClearCache).lstrip('*').rstrip('*')
+    with col02:
+        discriminator = st.selectbox(
+        "**Chọn Discriminator:**",
+        ["RNN", "GRU", "FFNN"],
+        on_change=ClearCache).lstrip('*').rstrip('*')
 
     list_hybrid_method ={
        "Tuần tự cộng": "AddModel",
@@ -177,7 +189,7 @@ if uploaded_file is not None:
     train, validate = train[:validate_len] , train[validate_len:]
 
     # Create Object Model
-    _model = Model(train, test, input_dim)
+    _model = Model(train, test, validate, input_dim)
 
     
     # Optimize
@@ -221,17 +233,32 @@ if uploaded_file is not None:
                 train = _model.GAN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
                 if hybrid_method == 'AddModel':
-                    p, d, q, ganModel = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
+                    p, d, q, ganModel = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
 
                 elif hybrid_method == 'MultiplyModel':
-                    p, d, q, ganModel = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
+                    p, d, q, ganModel = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
 
                 elif hybrid_method == 'ParallelModel':
-                    p, d, q, ganModel = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, input_dim)
+                    p, d, q, ganModel = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
             
             train_time = "{:.2f}".format(time.time() - start_time)
-            st.success('Huấn luyện mô hình thành công!', icon="✅")
-            st.write('Thời gian train', train_time)
+            st.session_state.w, st.session_state.best_epoch = train
+            st.session_state.train_time = train_time
+
+    if st.session_state.train_time is not None:
+        st.success('Huấn luyện mô hình thành công!', icon="✅")
+        st.write('Thời gian train', st.session_state.train_time)
+        try:
+            w = st.session_state.w
+            with stdout_redirect() as new_stdout:
+                w.summary()
+            model_summary = new_stdout.getvalue()
+            st.subheader('Thông tin mô hình')
+            st.write(model_summary[219:878])
+            st.write('epochs tốt nhất:', st.session_state.best_epoch)
+            st.write('thời gian train:', st.session_state.train_time)
+        except AttributeError:
+            pass
 
     # Testing
     st.divider()
@@ -242,7 +269,7 @@ if uploaded_file is not None:
                 start_time = time.time()
                 try:
                     if model == "GAN":
-                        ganModel = tf.keras.models.load_model(f'./model/GAN_Model.h5')
+                        ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}.h5')
                         predict = _model.testing_model(ganModel, test, input_dim, model)
                     elif model == "Hybrid":
                         # p, d, q = _hybrid.TrainArima(train)
