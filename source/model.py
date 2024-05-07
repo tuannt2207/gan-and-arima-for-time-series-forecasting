@@ -3,6 +3,7 @@ import statsmodels.api as sm
 import pmdarima as pm
 import os
 import time
+import pickle
 import warnings
 import numpy as np
 import pandas as pd
@@ -21,9 +22,108 @@ from tensorflow.keras.optimizers import Adam
 warnings.filterwarnings("ignore")
 from data import DataProcessor
 
-
 class Model:
-    def make_generator_model(self, input_dim, output_dim) -> tf.keras.models.Model:
+    def __init__(self, train=None, test=None, val=None, sequence_length=None):
+        if train != None:
+            dataProcessor = DataProcessor()
+            self.X_train, self.y_train = dataProcessor.create_sequences(train, sequence_length)
+            self.X_test, self.y_test = dataProcessor.create_sequences(test, sequence_length)
+            self.X_val, self.y_val = dataProcessor.create_sequences(val, sequence_length)
+    
+    def RNN_Model(self, data_name, input_dim=10, output_dim=1, feature_size=1, epochs=50, batch_size=32, activation='relu', learning_rate=0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(SimpleRNN(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(SimpleRNN(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/RNN_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[checkpoint])
+        
+        # Lấy số epoch tốt nhất
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+        return model, best_epoch
+    
+    def LSTM_Model(self, data_name, input_dim=10, output_dim=1, feature_size=1, epochs=50, batch_size=32, activation='relu', learning_rate=0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(LSTM(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(LSTM(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/LSTM_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[checkpoint])
+
+        # Lấy số epoch tốt nhất từ callback EarlyStopping
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+
+        return model, best_epoch + 1
+
+    def GRU_Model(self, data_name, input_dim = 10, output_dim = 1, feature_size = 1, epochs = 50, batch_size = 32, activation = 'relu', learning_rate = 0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(GRU(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(GRU(units=64, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(Dense(32))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(lr=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/GRU_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[ checkpoint])
+
+        # Lấy số epoch tốt nhất từ callback EarlyStopping
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+
+        return model, best_epoch 
+
+    def FFNN_Model(self, data_name, input_dim = 10, output_dim = 1, feature_size = 1, epochs = 50, batch_size = 32, activation = 'relu', learning_rate = 0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(Dense(units=128, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(Dense(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        # Sử dụng ModelCheckpoint để lưu lại mô hình tại điểm dừng tốt nhất
+        checkpoint = ModelCheckpoint(f'./model/FFNN_Model_{data_name}.h5', save_best_only=True)
+
+        # Đào tạo mô hình với các callbacks
+        history = model.fit(self.X_train, self.y_train, epochs=epochs, batch_size=batch_size, validation_data=(self.X_test, self.y_test),
+                verbose=2, shuffle=False, callbacks=[checkpoint])
+
+        
+        loss = history.history['loss']
+        best_epoch = loss.index(min(loss))
+
+        return model, best_epoch
+    
+    def RNN_Model_Optimizer(self, input_dim=10, output_dim=1, feature_size=1, epochs=50, batch_size=32, activation='relu', learning_rate=0.0001) -> tf.keras.models.Model:
+        model = Sequential()
+        model.add(SimpleRNN(units=128, return_sequences=True, input_shape=(input_dim, feature_size), activation=activation))
+        model.add(SimpleRNN(units=64, activation=activation))
+        model.add(Dense(32, activation=activation))
+        model.add(Dense(units=output_dim))
+        model.compile(optimizer=Adam(learning_rate=learning_rate), loss='mse')
+
+        return model
+    
+    def make_generator_model(self, input_dim, output_dim, model_type) -> tf.keras.models.Model:
         """
         Creates a generator model with the specified input and output dimensions.
 
@@ -40,19 +140,40 @@ class Model:
             The generator model.
 
         """
-        model = Sequential()        
-        model.add(GRU(units=1024, return_sequences=True, input_shape=(input_dim, 1), recurrent_dropout=0.2))
-        model.add(GRU(units=512, return_sequences=True, recurrent_dropout=0.2))
-        model.add(GRU(units=256, recurrent_dropout=0.2))
+        model = Sequential()
+
+        if model_type == 'LSTM':
+            model.add(LSTM(units=1024, return_sequences=True, input_shape=(input_dim, 1), recurrent_dropout=0.2))
+            model.add(LSTM(units=512, return_sequences=True, recurrent_dropout=0.2))
+            model.add(LSTM(units=256, recurrent_dropout=0.2))
+        elif model_type == 'BiLSTM':
+            model.add(Bidirectional(LSTM(units=1024, return_sequences=True, recurrent_dropout=0.2), input_shape=(input_dim, feature_size)))
+            model.add(Bidirectional(LSTM(units=512, return_sequences=True, recurrent_dropout=0.2)))
+            model.add(Bidirectional(LSTM(units=256, recurrent_dropout=0.2)))
+        elif model_type == 'RNN':
+            model.add(SimpleRNN(units=1024, return_sequences=True, input_shape=(input_dim, 1), recurrent_dropout=0.2))
+            model.add(SimpleRNN(units=512, return_sequences=True, recurrent_dropout=0.2))
+            model.add(SimpleRNN(units=256, recurrent_dropout=0.2))
+        elif model_type == 'FFNN':
+            model.add(Flatten())
+            model.add(Dense(1024, input_shape=(input_dim, 1), activation='relu'))
+            model.add(Dense(512, activation='relu'))
+            model.add(Dense(256, activation='relu'))
+        elif model_type == 'GRU':
+            model.add(GRU(units=1024, return_sequences=True, input_shape=(input_dim, 1), recurrent_dropout=0.2))
+            model.add(GRU(units=512, return_sequences=True, recurrent_dropout=0.2))
+            model.add(GRU(units=256, recurrent_dropout=0.2))
+        else:
+            raise ValueError("Invalid model_type. Choose from 'GRU', 'LSTM', 'BiLSTM', 'RNN', or 'FFNN'.")
+
         model.add(Dense(128))
         model.add(Dense(64))
         model.add(Dense(32))
         model.add(Dense(8))
         model.add(Dense(units=output_dim, activation="tanh"))
-        
         return model
     
-    def make_discriminator_model(self, input_dim):    
+    def make_discriminator_model(self, input_dim, model_type):    
         """
         Creates a discriminator model with the specified input dimension.
 
@@ -68,15 +189,54 @@ class Model:
 
         """
         model = tf.keras.Sequential()
-        model.add(SimpleRNN(32, input_shape=(input_dim + 1, 1), return_sequences=True))
-        model.add(SimpleRNN(64, return_sequences=True))
-        model.add(SimpleRNN(128, return_sequences=True))
+
+        if model_type == 'LSTM':
+            model.add(LSTM(32, input_shape=(input_dim + 1, 1), return_sequences=True))
+            model.add(LSTM(64, return_sequences=True))
+            model.add(LSTM(128, return_sequences=True))
+        elif model_type == 'BiLSTM':
+            model.add(Bidirectional(LSTM(32, input_shape=(input_dim + 1, 1), return_sequences=True)))
+            model.add(Bidirectional(LSTM(64, return_sequences=True)))
+            model.add(Bidirectional(LSTM(128, return_sequences=True)))
+        elif model_type == 'GRU':
+            model.add(GRU(32, input_shape=(input_dim + 1, 1), return_sequences=True))
+            model.add(GRU(64, return_sequences=True))
+            model.add(GRU(128, return_sequences=True))
+        elif model_type == 'RNN':
+            model.add(SimpleRNN(32, input_shape=(input_dim + 1, 1), return_sequences=True))
+            model.add(SimpleRNN(64, return_sequences=True))
+            model.add(SimpleRNN(128, return_sequences=True))
+        elif model_type == 'FFNN':
+            model.add(Dense(32, input_shape=(input_dim + 1, 1), activation='relu'))
+            model.add(Dense(64, activation='relu'))
+            model.add(Dense(128, activation='relu'))
+        else:
+            raise ValueError("Unsupported model type")
+
+         
         model.add(Dense(220, use_bias=False, activation='relu'))
         model.add(Dense(1, activation='tanh'))
 
         return model
     
-    def testing_model(self, model, test, sequence_length):
+    def GAN_Model(self, data_name, input_dim=10, output_dim=1, feature_size=1, epochs=50, batch_size=32, activation='relu', learning_rate=0.0001, type_generator = 'GRU', type_discriminator = 'RNN', optimize = False):
+        opt = {"lr": learning_rate, "epoch": epochs, 'bs': batch_size}
+        generator = self.make_generator_model(input_dim, output_dim, type_generator)
+        discriminator = self.make_discriminator_model(input_dim, type_discriminator)
+
+        y_train = np.reshape(self.y_train, (self.y_train.shape[0],1))
+        yc = np.reshape(self.X_train, (self.X_train.shape[0], self.X_train.shape[1], 1))
+
+        if optimize == False:
+            gan = GAN(generator, discriminator, opt)
+            best_model, best_loss ,best_epoch = gan.train(self.X_train, y_train, yc, opt, self.X_val, self.y_val, type_generator, type_discriminator)
+            return best_model ,best_epoch
+        else:
+            best_model, best_epoch, best_lr, best_bs = GAN.grid_search_gan(self.X_train, self.y_train, self.X_train, generator, discriminator, type_generator, type_discriminator)
+            print("best_epoch: ", best_epoch," best_lr: ", best_lr," best_bs: ", best_bs)
+            return best_model, best_epoch, best_lr, best_bs
+    
+    def testing_model(self, model, test, sequence_length, model_name):
         """
             Predicts the values of a model for a given set of input data.
         
@@ -87,12 +247,15 @@ class Model:
             Returns:
             np.ndarray: The predicted values for the input data.
         """
+
         _dataProcessor = DataProcessor()
         X_test, y_test = _dataProcessor.create_sequences(test, sequence_length)
 
         predictions = model.predict(X_test)
+        if(model_name == "FFNN"):
+            predictions = predictions[:, -1, :]
 
-        return predictions, y_test
+        return predictions
     
     def evaluate_forecast(self, true_values, predicted_values):
         """
@@ -166,7 +329,10 @@ class ArimaModel:
                       error_action='ignore',  
                       suppress_warnings=True, 
                       stepwise=True)
-
+        
+        with open('./model/Arima_Model.pkl', 'wb') as pkl:
+            pickle.dump(model, pkl)
+        
         return model
     
     def TestArimaModel(self, test, training_data, p, d, q):
@@ -315,6 +481,7 @@ class GAN:
 
             d_fake_input = tf.concat([tf.cast(generated_data_reshape, tf.float64), yc], axis=1)
             real_y_reshape = tf.reshape(real_y, [real_y.shape[0], real_y.shape[1], 1])
+
             d_real_input = tf.concat([real_y_reshape, yc], axis=1)
 
             d_fake_input = tf.reshape(d_fake_input, [d_fake_input.shape[0], d_fake_input.shape[1]])
@@ -338,7 +505,7 @@ class GAN:
 
         return y_val, generated_val_data, {'d_loss': disc_loss, 'g_loss': gen_loss}
 
-    def train(self, real_x, real_y, yc, opt, X_val, y_val):
+    def train(self, real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminator):
         """
         The main training method used to train the GAN.
 
@@ -366,26 +533,31 @@ class GAN:
         best_loss = float('inf')
         best_epoch = 0
         epochs = opt["epoch"]
-        patience = epochs
+        patience = 50
         wait = 0
 
         for epoch in range(epochs):            
             real_price, fake_price, loss = self.train_step(real_x, real_y, yc, X_val, y_val)
             new_loss = self.calculate_rmse(real_price, fake_price)
+            print(f'[{epoch}/{epochs}]', loss)
             
-            if new_loss < best_loss:
-                best_loss = new_loss   
-                best_epoch = epoch     
-                best_model = self.generator
-                tf.keras.models.save_model(self.generator, f'./model/GAN_Model.h5')
-                self.checkpoint.save(file_prefix=self.checkpoint_prefix + f'-{epoch}')
-                wait = 0
-            else:
-                wait += 1
+            if epoch < 50:
+                tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}.h5')
             
-            if wait >= patience:
-                print('Early stopping at epoch', epoch + 1)
-                break
+            else: 
+                if new_loss < best_loss:
+                    best_loss = new_loss   
+                    best_epoch = epoch
+                    best_model = self.generator
+                    tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}.h5')
+                    self.checkpoint.save(file_prefix=self.checkpoint_prefix + f'-{epoch}')
+                    wait = 0
+                else:
+                    wait += 1
+                
+                if wait >= patience:
+                    print('Early stopping at epoch', epoch + 1)
+                    break
         
         return best_model, best_loss, best_epoch
 
@@ -420,7 +592,7 @@ class GAN:
 
         return rmse
     
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val):
+    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val, type_generator, type_discriminato):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
@@ -459,7 +631,7 @@ class GAN:
                     opt = {"lr": lr, "epoch": epochs, 'bs': bs}
                     print("epoch: ", epochs," lr: ", lr," bs: ", bs)
                     gan = GAN(generator, discriminator, opt)
-                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val)
+                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminato)
 
                     if loss < best_loss:
                         best_loss = loss

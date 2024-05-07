@@ -55,10 +55,10 @@ def plot_prediction(predict, actual, index):
     predict = predict.reshape(-1)
     actual = actual.reshape(-1)
     
-    print("test visualization", type(actual))
-    print("predict visualization", type(predict))
-    print("test visualization", len(actual))
-    print("predict visualization", len(predict))
+    # print("test visualization", type(actual))
+    # print("predict visualization", type(predict))
+    # print("test visualization", len(actual))
+    # print("predict visualization", len(predict))
     
     df = pd.DataFrame({"Dự đoán": predict, "Thực Tế": actual}, index=index)    
     st.line_chart(df, use_container_width=True)

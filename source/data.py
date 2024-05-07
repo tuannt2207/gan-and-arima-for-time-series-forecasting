@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from sklearn.preprocessing import MinMaxScaler
+from sklearn.preprocessing import StandardScaler
 from pickle import dump
 import numpy as np
 import pandas as pd
@@ -85,7 +86,7 @@ class DataProcessor:
         data_train = data[0:train_size]
         data_test = data[train_size:]
 
-        return data_train.tolist(), data_test.tolist()
+        return data_train, data_test
 
     def create_sequences(self, data, sequence_length):
         """
@@ -107,7 +108,7 @@ class DataProcessor:
             y.append(data[i + sequence_length])
         return np.array(X), np.array(y)
 
-    def normalize_data(self, series):
+    def normalize_data(self, data):
         """
         Normalizes the input data using MinMaxScaler.
 
@@ -121,12 +122,12 @@ class DataProcessor:
         Tuple[np.ndarray, MinMaxScaler]
             A tuple containing the normalized data and the MinMaxScaler object used for normalization.
         """
-        data = series.values.reshape(-1, 1)
+        data = np.array(data).reshape(-1, 1)
         scaler = MinMaxScaler()
-        normalized_data = scaler.fit_transform(data)
-        normalized_series = pd.Series(normalized_data.flatten(), index=series.index)
+        data_scaled = scaler.fit_transform(data)
+        data_scaled = data_scaled.flatten().tolist()
 
-        return normalized_series, scaler
+        return data_scaled, scaler
     
     def denormalize_data(self, normalized_data, scaler):
         normalized_data = np.array(normalized_data)
@@ -143,3 +144,11 @@ class DataProcessor:
         test_index = data.iloc[train_size + input_dim :].index
 
         return train_index, test_index
+    
+    def standard_data(self, data):
+        data = np.array(data).reshape(-1, 1)
+        scaler = StandardScaler()
+        data = scaler.fit_transform(data)
+        data = data.flatten().tolist()
+        
+        return data, scaler
