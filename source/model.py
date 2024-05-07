@@ -40,14 +40,15 @@ class Model:
             The generator model.
 
         """
-        model = Sequential()
-        model.add(GRU(units=1024, return_sequences = True, input_shape=(input_dim, 1),
-                    recurrent_dropout=0.2))
-        model.add(GRU(units=512, return_sequences = True, recurrent_dropout=0.2)) # 256, return_sequences = True
-        model.add(GRU(units=256, recurrent_dropout=0.2)) #, recurrent_dropout=0.1
+        model = Sequential()        
+        model.add(GRU(units=1024, return_sequences=True, input_shape=(input_dim, 1), recurrent_dropout=0.2))
+        model.add(GRU(units=512, return_sequences=True, recurrent_dropout=0.2))
+        model.add(GRU(units=256, recurrent_dropout=0.2))
         model.add(Dense(128))
         model.add(Dense(64))
-        model.add(Dense(units=output_dim))
+        model.add(Dense(32))
+        model.add(Dense(8))
+        model.add(Dense(units=output_dim, activation="tanh"))
         
         return model
     
@@ -67,9 +68,9 @@ class Model:
 
         """
         model = tf.keras.Sequential()
-        model.add(Dense(32, input_shape=(input_dim + 1, 1), activation='relu'))
-        model.add(Dense(64, activation='relu'))
-        model.add(Dense(128, activation='relu'))
+        model.add(SimpleRNN(32, input_shape=(input_dim + 1, 1), return_sequences=True))
+        model.add(SimpleRNN(64, return_sequences=True))
+        model.add(SimpleRNN(128, return_sequences=True))
         model.add(Dense(220, use_bias=False, activation='relu'))
         model.add(Dense(1, activation='tanh'))
 
