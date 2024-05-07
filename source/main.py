@@ -141,7 +141,7 @@ if uploaded_file is not None:
 
     list_data_name ={
         "1_weather.csv": "weather",
-        "3_Gold_Price.csv": "weather",
+        "3_Gold_Price.csv": "goldPrice",
         "8_DauTho Historical Data.csv": "DauTho",
         "9_monthly-beer-production-in-austr.csv": "monthly_beer_production",
     }
