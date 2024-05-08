@@ -76,7 +76,7 @@ class Hybrid:
 
         return p, d, q, ganModel
 
-    def TrainParallelModel(self,input_dim, output_dim, epoch, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator, type_discriminator, sequence_length = 7 , isOptimal= False):
+    def TrainParallelModel(self, train, type_generator, type_discriminator):
         # Dự báo bằng Arima Model
         p, d, q = self.TrainArima(train)
 
@@ -84,7 +84,11 @@ class Hybrid:
         train = train.reshape(-1,1)
 
         # Dự báo bằng GAN Model
-        ganModel = self.Gan(input_dim, output_dim, epoch, batch_size, learning_rate, train, validate, hybrid_method, data_name, type_generator, type_discriminator, sequence_length, isOptimal)
+        ganModel = None
+        try:
+            ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{type_generator}_{type_discriminator}.h5')
+        except OSError:
+            st.error('**Không tìm thấy tệp mô hình GAN tương ứng**')
 
         return p, d, q, ganModel
     

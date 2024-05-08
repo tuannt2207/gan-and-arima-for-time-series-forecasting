@@ -557,6 +557,7 @@ class GAN:
                 
                 if wait >= patience:
                     print('Early stopping at epoch', epoch + 1)
+                    print("STOP HERE")
                     break
         
         return best_model, best_loss, best_epoch

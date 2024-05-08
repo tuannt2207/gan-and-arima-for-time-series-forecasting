@@ -215,8 +215,8 @@ if uploaded_file is not None:
                 st.write('Thời gian train', optimize_time)
 
     # Training
-    if 'train_time' not in st.session_state:
-        st.session_state.train_time = None
+    if 'w' not in st.session_state:
+       st.session_state.w = None
     st.divider()
     st.header("Quá trình huấn luyện mô hình")
     if st.button('Huấn luyện Mô Hình với tham số tự chọn', type="primary"):
@@ -243,13 +243,17 @@ if uploaded_file is not None:
                     p, d, q, train = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
 
                 elif hybrid_method == 'ParallelModel':
-                    p, d, q, train = _hybrid.TrainParallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
-            
+                    p, d, q, train = _hybrid.TrainParallelModel(train, type_generator= generator, type_discriminator = discriminator)
+
             train_time = "{:.2f}".format(time.time() - start_time)
-            st.session_state.w, st.session_state.best_epoch = train
+            if model == 'Hybrid':
+                if hybrid_method == 'ParallelModel':
+                    st.session_state.w = train
+            else:
+                st.session_state.w, st.session_state.best_epoch = train
             st.session_state.train_time = train_time
 
-    if st.session_state.train_time is not None:
+    if st.session_state.w is not None:
         st.success('Huấn luyện mô hình thành công!', icon="✅")
         st.write('Thời gian train', st.session_state.train_time)
         try:
@@ -279,7 +283,10 @@ if uploaded_file is not None:
                         # p, d, q = _hybrid.TrainArima(train)
                         with open('./model/Arima_Model.pkl', 'rb') as pkl:
                             p, d, q = pickle.load(pkl).order
-                        ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
+                        if hybrid_method == "ParallelModel":
+                            ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}.h5')
+                        else:
+                            ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
                         predict = _hybrid.TestHybridModel(test, train, input_dim, p, d, q, ganModel, hybrid_method)
                     else:
                         deepModel = tf.keras.models.load_model(f'./model/{model}_Model_{data_name}.h5')
