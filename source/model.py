@@ -533,17 +533,16 @@ class GAN:
         best_loss = float('inf')
         best_epoch = 0
         epochs = opt["epoch"]
-        patience = 50
-        wait = 0
 
         for epoch in range(epochs):            
             real_price, fake_price, loss = self.train_step(real_x, real_y, yc, X_val, y_val)
             new_loss = self.calculate_rmse(real_price, fake_price)
             print(f'[{epoch}/{epochs}]', loss)
             
-            if epoch < 50:
+            if epoch < 30:
                 tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}.h5')
-            
+                self.checkpoint.save(file_prefix=self.checkpoint_prefix + f'-{epoch}')
+
             else: 
                 if new_loss < best_loss:
                     best_loss = new_loss   
@@ -551,14 +550,6 @@ class GAN:
                     best_model = self.generator
                     tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}.h5')
                     self.checkpoint.save(file_prefix=self.checkpoint_prefix + f'-{epoch}')
-                    wait = 0
-                else:
-                    wait += 1
-                
-                if wait >= patience:
-                    print('Early stopping at epoch', epoch + 1)
-                    print("STOP HERE")
-                    break
         
         return best_model, best_loss, best_epoch
 
