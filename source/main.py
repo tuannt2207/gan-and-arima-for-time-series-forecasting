@@ -279,14 +279,14 @@ if uploaded_file is not None:
                 start_time = time.time()
                 try:
                     if model == "GAN":
-                        ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}.h5')
+                        ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}_{data_name}.h5')
                         predict = _model.testing_model(ganModel, test, input_dim, model)
                     elif model == "Hybrid":
                         # p, d, q = _hybrid.TrainArima(train)
                         with open('./model/Arima_Model.pkl', 'rb') as pkl:
                             p, d, q = pickle.load(pkl).order
                         if hybrid_method == "ParallelModel":
-                            ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}.h5')
+                            ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}_{data_name}.h5')
                         else:
                             ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
                         predict = _hybrid.TestHybridModel(test, train, input_dim, p, d, q, ganModel, hybrid_method)
@@ -294,8 +294,9 @@ if uploaded_file is not None:
                         deepModel = tf.keras.models.load_model(f'./model/{model}_Model_{data_name}.h5')
                         predict = _model.testing_model(deepModel, test, input_dim, model)
 
-                except AttributeError:
-                    st.write('Không có mô hình')
+                except:
+                    st.error('Không có mô hình')
+                    st.stop()
                 
                 test_time = "{:.2f}".format(time.time() - start_time)
 
@@ -321,8 +322,8 @@ if uploaded_file is not None:
                 df = pd.DataFrame(data)
                 st.subheader("Thông số đánh giá")
                 st.dataframe(df)
-            except AttributeError:
-                st.write('**Vui lòng train tập dữ liệu trước khi test**')
+            except:
+                st.error('**Vui lòng train tập dữ liệu trước khi test**')
 
 
                 
