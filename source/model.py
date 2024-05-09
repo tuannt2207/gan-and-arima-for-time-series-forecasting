@@ -229,7 +229,7 @@ class Model:
 
         if optimize == False:
             gan = GAN(generator, discriminator, opt)
-            best_model, best_loss ,best_epoch = gan.train(self.X_train, y_train, yc, opt, self.X_val, self.y_val, type_generator, type_discriminator)
+            best_model, best_loss ,best_epoch = gan.train(self.X_train, y_train, yc, opt, self.X_val, self.y_val, type_generator, type_discriminator, data_name)
             return best_model ,best_epoch
         else:
             best_model, best_epoch, best_lr, best_bs = GAN.grid_search_gan(self.X_train, self.y_train, self.X_train, generator, discriminator, type_generator, type_discriminator)
@@ -505,7 +505,7 @@ class GAN:
 
         return y_val, generated_val_data, {'d_loss': disc_loss, 'g_loss': gen_loss}
 
-    def train(self, real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminator):
+    def train(self, real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminator, data_name):
         """
         The main training method used to train the GAN.
 
@@ -540,7 +540,7 @@ class GAN:
             print(f'[{epoch}/{epochs}]', loss)
             
             if epoch < 30:
-                tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}.h5')
+                tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}_{data_name}.h5')
                 self.checkpoint.save(file_prefix=self.checkpoint_prefix + f'-{epoch}')
 
             else: 
@@ -548,7 +548,7 @@ class GAN:
                     best_loss = new_loss   
                     best_epoch = epoch
                     best_model = self.generator
-                    tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}.h5')
+                    tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}_{data_name}.h5')
                     self.checkpoint.save(file_prefix=self.checkpoint_prefix + f'-{epoch}')
         
         return best_model, best_loss, best_epoch
@@ -584,7 +584,7 @@ class GAN:
 
         return rmse
     
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val, type_generator, type_discriminato):
+    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val, type_generator, type_discriminator):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
@@ -623,7 +623,7 @@ class GAN:
                     opt = {"lr": lr, "epoch": epochs, 'bs': bs}
                     print("epoch: ", epochs," lr: ", lr," bs: ", bs)
                     gan = GAN(generator, discriminator, opt)
-                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminato)
+                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminator)
 
                     if loss < best_loss:
                         best_loss = loss
