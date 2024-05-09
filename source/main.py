@@ -249,6 +249,8 @@ if uploaded_file is not None:
             if model == 'Hybrid':
                 if hybrid_method == 'ParallelModel':
                     st.session_state.w = train
+                else:
+                    st.session_state.w, st.session_state.best_epoch = train
             else:
                 st.session_state.w, st.session_state.best_epoch = train
             st.session_state.train_time = train_time
