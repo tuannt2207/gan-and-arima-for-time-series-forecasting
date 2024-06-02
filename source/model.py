@@ -584,7 +584,7 @@ class GAN:
 
         return rmse
     
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val, type_generator, type_discriminator):
+    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val, type_generator, type_discriminator, data_name):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
