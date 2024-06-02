@@ -237,13 +237,13 @@ if uploaded_file is not None:
                 train = _model.GAN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
                 if hybrid_method == 'AddModel':
-                    p, d, q, train = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
+                    train = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
 
                 elif hybrid_method == 'MultiplyModel':
-                    p, d, q, train = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
+                    train = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
 
                 elif hybrid_method == 'ParallelModel':
-                    p, d, q, train = _hybrid.TrainParallelModel(train, type_generator= generator, type_discriminator = discriminator)
+                    train = _hybrid.TrainParallelModel(train, data_name, type_generator= generator, type_discriminator = discriminator)
 
             train_time = "{:.2f}".format(time.time() - start_time)
             if model == 'Hybrid':
