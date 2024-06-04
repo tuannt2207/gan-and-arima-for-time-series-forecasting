@@ -21,6 +21,7 @@ from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint
 from tensorflow.keras.optimizers import Adam
 warnings.filterwarnings("ignore")
 from data import DataProcessor
+from visualization import display_best_info
 
 class Model:
     def __init__(self, train=None, test=None, val=None, sequence_length=None):
@@ -232,8 +233,9 @@ class Model:
             best_model, best_loss ,best_epoch = gan.train(self.X_train, y_train, yc, opt, self.X_val, self.y_val, type_generator, type_discriminator, data_name)
             return best_model ,best_epoch
         else:
-            best_model, best_epoch, best_lr, best_bs = GAN.grid_search_gan(self.X_train, self.y_train, self.X_train, generator, discriminator, type_generator, type_discriminator)
+            best_model, best_epoch, best_lr, best_bs = GAN.grid_search_gan(self.X_train, y_train, yc, generator, discriminator, self.X_val, self.y_val, type_generator, type_discriminator, data_name)
             print("best_epoch: ", best_epoch," best_lr: ", best_lr," best_bs: ", best_bs)
+            display_best_info(best_epoch, best_lr, best_bs)
             return best_model, best_epoch, best_lr, best_bs
     
     def testing_model(self, model, test, sequence_length, model_name):
@@ -540,6 +542,9 @@ class GAN:
             print(f'[{epoch}/{epochs}]', loss)
             
             if epoch < 30:
+                best_loss = new_loss   
+                best_epoch = epoch
+                best_model = self.generator
                 tf.keras.models.save_model(self.generator, f'./model/GAN_Model_{type_generator}_{type_discriminator}_{data_name}.h5')
                 self.checkpoint.save(file_prefix=self.checkpoint_prefix + f'-{epoch}')
 
@@ -584,7 +589,7 @@ class GAN:
 
         return rmse
     
-    def grid_search_gan(real_x, real_y, yc, generator, discriminator, X_val, y_val, type_generator, type_discriminator, data_name):
+    def grid_search_gan(X_train, y_train, yc_train, generator, discriminator, X_val, y_val, type_generator, type_discriminator, data_name):
         """
         This function performs a grid search over the hyperparameters of the GAN model, such as the learning rate, batch size, and number of epochs.
 
@@ -607,9 +612,13 @@ class GAN:
         best_bs (int): The best batch size based on the validation loss.
 
         """
-        lr_grid = [0.0005, 0.001, 0.0015, 0.002]
-        bs_grid = [32, 64, 128]
-        epochs_grid = [10, 50, 100]
+        # lr_grid = [0.0005, 0.001, 0.0015, 0.002]
+        # bs_grid = [32, 64, 128]
+        # epochs_grid = [10, 50, 100]
+        
+        lr_grid = [0.0005]
+        bs_grid = [32]
+        epochs_grid = [10]
 
         best_loss = float('inf')
         best_epoch = None
@@ -623,15 +632,15 @@ class GAN:
                     opt = {"lr": lr, "epoch": epochs, 'bs': bs}
                     print("epoch: ", epochs," lr: ", lr," bs: ", bs)
                     gan = GAN(generator, discriminator, opt)
-                    model, loss, _ = gan.train(real_x, real_y, yc, opt, X_val, y_val, type_generator, type_discriminator)
+                    model, loss, epoch = gan.train(X_train, y_train, yc_train, opt, X_val, y_val, type_generator, type_discriminator, data_name)
 
+                    print(loss, best_loss)
                     if loss < best_loss:
                         best_loss = loss
                         best_lr = lr
                         best_bs = bs
-                        best_epoch = epochs
+                        best_epoch = epoch
                         best_model = model
-                        tf.keras.models.save_model(model, f'./model/GAN_Model_Optimal.h5')
 
         return best_model, best_epoch, best_lr, best_bs
     
