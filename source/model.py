@@ -612,13 +612,9 @@ class GAN:
         best_bs (int): The best batch size based on the validation loss.
 
         """
-        # lr_grid = [0.0005, 0.001, 0.0015, 0.002]
-        # bs_grid = [32, 64, 128]
-        # epochs_grid = [10, 50, 100]
-        
-        lr_grid = [0.0005]
-        bs_grid = [32]
-        epochs_grid = [10]
+        lr_grid = [0.0005, 0.001, 0.0015, 0.002]
+        bs_grid = [32, 64, 128]
+        epochs_grid = [10, 50, 100]
 
         best_loss = float('inf')
         best_epoch = None
