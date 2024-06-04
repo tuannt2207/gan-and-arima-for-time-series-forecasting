@@ -1,12 +1,15 @@
 import time
+import pickle
 import pandas as pd
 import streamlit as st
 import tensorflow as tf
 from data import DataProcessor
 from model import ArimaModel, Model, GAN
 from hybrid import Hybrid
+import pmdarima as pm
 from visualization import plot_train_test_data, plot_prediction
-from utils import ClearCache, LoadData, Score
+from utils import ClearCache, LoadData, Score, stdout_redirect
+import matplotlib.pyplot as pltfrom 
 
 st.set_page_config(
     page_title="GAN",
@@ -73,21 +76,32 @@ if model == "Hybrid":
     ["Tuần tự cộng", "Tuần tự nhân", "Song song"],
     on_change=ClearCache).lstrip('*').rstrip('*')
 
+    col01, col02 = st.sidebar.columns(2)
+    with col01:
+        generator = st.selectbox(
+        "**Chọn Generator:**",
+        ["RNN", "GRU", "FFNN"],
+        on_change=ClearCache).lstrip('*').rstrip('*')
+    with col02:
+        discriminator = st.selectbox(
+        "**Chọn Discriminator:**",
+        ["RNN", "GRU", "FFNN"],
+        on_change=ClearCache).lstrip('*').rstrip('*')
+
     list_hybrid_method ={
-       "Tuần tự cộng": "Add",
-        "Tuần tự nhân": "Multiply",
-       "Song song": "Parallel",
+       "Tuần tự cộng": "AddModel",
+        "Tuần tự nhân": "MultiplyModel",
+       "Song song": "ParallelModel",
     }
 
-    method = list_hybrid_method[hybrid_method]
-    print("method", method)
+    hybrid_method = list_hybrid_method[hybrid_method]
             
 
 # Select input length
 col11, col21 = st.sidebar.columns(2)
 with col11:
     input_dim = st.number_input('**Số ngày dùng để dự đoán:**',
-                            value=10, step=1, min_value=1, on_change=ClearCache)
+                            value=7, step=1, min_value=1, on_change=ClearCache)
 
 with col21:
     output_dim = st.number_input('**Số ngày muốn dự đoán:**', value=1,
@@ -127,19 +141,26 @@ if uploaded_file is not None:
 
     list_data_name ={
         "1_weather.csv": "weather",
-        "3_Gold_Price.csv": "weather",
+        "3_Gold_Price.csv": "goldPrice",
         "8_DauTho Historical Data.csv": "DauTho",
         "9_monthly-beer-production-in-austr.csv": "monthly_beer_production",
     }
 
     data_name = list_data_name[file_name]
-    print("data_name", data_name)
 
     df = LoadData(uploaded_file)
     dataProcessor = DataProcessor()
     arimaModel = ArimaModel()
-    _model = Model()
+
+    if data_name == "weather":
+        selected_province = st.selectbox("Choose province:", df["province"].unique())
+        df = df[df["province"] == selected_province]
+
+        df = df.drop(columns=["province"])
+        
+
     data = dataProcessor.preprocess_data(df)
+    _hybrid = Hybrid()
 
     # Data Information
     st.subheader('Thông tin tập dữ liệu ')
@@ -156,15 +177,22 @@ if uploaded_file is not None:
     data = data[selected_predict_column_name]
     
     # Data Normalization
-    scale_data, scaler = dataProcessor.normalize_data(data)
+    scale_data, scaler = dataProcessor.normalize_data(data.tolist())
     
     # Train/Test Data
     train, test = dataProcessor.split_train_test(scale_data, split_ratio)
     plot_train_test_data(train, test)
+    
+    # Get Index Train/Test Data
+    train_index, test_index = dataProcessor.get_index(data, split_ratio, input_dim)
 
     # Validate Data
     validate_len = int(len(train)*0.8)
     train, validate = train[:validate_len] , train[validate_len:]
+
+    # Create Object Model
+    _model = Model(train, test, validate, input_dim)
+
     
     # Optimize
     if model == "Hybrid":
@@ -174,32 +202,21 @@ if uploaded_file is not None:
             with st.spinner('Mô hình đang được optimize, xin vui lòng đợi.'):
                 start_time = time.time()
                 
-                hybrid = Hybrid()
-                if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
-                elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
-                elif hybrid_method == 'Song song':
-                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
-                
-                # Visualization of predict and actual values
-                st.subheader("Đồ thị dự đoán và thực tế")
-                plot_prediction(prediction_hybrid, test[7:])
-                                         
-                # Evaluate forecast
-                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
-                data = {
-                    'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
-                    'Value': [mae, rmse, mape, cv_rmse] 
-                }
-                df = pd.DataFrame(data)
-                st.subheader("Thông số đánh giá")
-                st.dataframe(df)
+                if hybrid_method == 'AddModel':
+                    prediction_hybrid = _hybrid.addModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+                elif hybrid_method == 'MultiplyModel':
+                    prediction_hybrid = _hybrid.multiModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+                elif hybrid_method == 'ParallelModel':
+                    prediction_hybrid = _hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+            
                 st.success('Optimize thành công!', icon="✅")
                 
-                train_time = "{:.2f}".format(time.time() - start_time)
+                optimize_time = "{:.2f}".format(time.time() - start_time)
+                st.write('Thời gian train', optimize_time)
 
     # Training
+    if 'w' not in st.session_state:
+       st.session_state.w = None
     st.divider()
     st.header("Quá trình huấn luyện mô hình")
     if st.button('Huấn luyện Mô Hình với tham số tự chọn', type="primary"):
@@ -207,32 +224,97 @@ if uploaded_file is not None:
             start_time = time.time()
 
             if model == 'RNN':
-                train = _model.RNN_Model(input_dim , output_dim , feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.RNN_Model(data_name, input_dim , output_dim , feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'LSTM':
-                train = _model.LSTM_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.LSTM_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'BiLSTM':
-                train = _model.BiLSTM_Model(input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.BiLSTM_Model(data_name, input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'GRU':
-                train = _model.GRU_Model(input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.GRU_Model(data_name, input_dim , output_dim, feature_size = 1, epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'FFNN':
-                train = _model.FFNN_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
+                train = _model.FFNN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate)
             elif model == 'GAN':
-                train = _model.GAN_Model(input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
+                train = _model.GAN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = False)
             elif model == 'Hybrid':
-                hybrid = Hybrid()
-                if hybrid_method == 'Tuần tự cộng':
-                    prediction_hybrid = hybrid.addModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
-                elif hybrid_method == 'Tuần tự nhân':
-                    prediction_hybrid = hybrid.multiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
-                elif hybrid_method == 'Song song':
-                    prediction_hybrid = hybrid.parallelModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, 7)
+                if hybrid_method == 'AddModel':
+                    train = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
+
+                elif hybrid_method == 'MultiplyModel':
+                    train = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator)
+
+                elif hybrid_method == 'ParallelModel':
+                    train = _hybrid.TrainParallelModel(train, data_name, type_generator= generator, type_discriminator = discriminator)
+
+            train_time = "{:.2f}".format(time.time() - start_time)
+            if model == 'Hybrid':
+                if hybrid_method == 'ParallelModel':
+                    st.session_state.w = train
+                else:
+                    st.session_state.w, st.session_state.best_epoch = train
+            else:
+                st.session_state.w, st.session_state.best_epoch = train
+            st.session_state.train_time = train_time
+
+    if st.session_state.w is not None:
+        st.success('Huấn luyện mô hình thành công!', icon="✅")
+        st.write('Thời gian train', st.session_state.train_time)
+        try:
+            w = st.session_state.w
+            with stdout_redirect() as new_stdout:
+                w.summary()
+            model_summary = new_stdout.getvalue()
+            st.subheader('Thông tin mô hình')
+            st.write(model_summary[219:878])
+            st.write('epochs tốt nhất:', st.session_state.best_epoch)
+            st.write('thời gian train:', st.session_state.train_time)
+        except AttributeError:
+            pass
+
+    # Testing
+    st.divider()
+    st.header("Quá trình kiểm thử mô hình")
+    if st.button('Kiểm thử mô hình', type="primary"):
+        with st.spinner('Mô hình đang được kiểm thử, xin vui lòng đợi.'):
+            try:
+                start_time = time.time()
+                try:
+                    if model == "GAN":
+                        ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}_{data_name}.h5')
+                        predict = _model.testing_model(ganModel, test, input_dim, model)
+                    elif model == "Hybrid":
+                        # p, d, q = _hybrid.TrainArima(train)
+                        with open('./model/Arima_Model.pkl', 'rb') as pkl:
+                            p, d, q = pickle.load(pkl).order
+                        if hybrid_method == "ParallelModel":
+                            ganModel = tf.keras.models.load_model(f'./model/GAN_Model_{generator}_{discriminator}_{data_name}.h5')
+                        else:
+                            ganModel = tf.keras.models.load_model(f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
+                        predict = _hybrid.TestHybridModel(test, train, input_dim, p, d, q, ganModel, hybrid_method)
+                    else:
+                        deepModel = tf.keras.models.load_model(f'./model/{model}_Model_{data_name}.h5')
+                        predict = _model.testing_model(deepModel, test, input_dim, model)
+
+                except:
+                    st.error('Không có mô hình')
+                    st.stop()
                 
+                test_time = "{:.2f}".format(time.time() - start_time)
+
+                st.session_state.test_time = test_time
+                st.session_state.predict = predict
+                st.success('Thử nghiệm mô hình thành công!', icon="✅")
+                st.write('Thời gian test', test_time)
+                
+                # Denormalize data
+                denormalized_test = dataProcessor.denormalize_data(test, scaler)
+                denormalized_predict = dataProcessor.denormalize_data(predict, scaler)
+
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
-                plot_prediction(prediction_hybrid, test[7:])
-                                         
-                # Evaluate forecast
-                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[7:], prediction_hybrid)                
+                plot_prediction(denormalized_predict, denormalized_test[input_dim:], test_index)
+                                            
+                # Evaluate forecast                
+                mae, rmse, mape, cv_rmse = _model.evaluate_forecast(test[input_dim:], predict)                
                 data = {
                     'Metric': ['MAE', 'RMSE', 'MAPE', 'CV_RMSE'],
                     'Value': [mae, rmse, mape, cv_rmse] 
@@ -240,63 +322,8 @@ if uploaded_file is not None:
                 df = pd.DataFrame(data)
                 st.subheader("Thông số đánh giá")
                 st.dataframe(df)
-                
-            train_time = "{:.2f}".format(time.time() - start_time)
-    # Testing
-    st.divider()
-    st.header("Quá trình kiểm thử mô hình")
-    if st.button('Kiểm thử mô hình', type="primary"):
-        with st.spinner('Mô hình đang được kiểm thử, xin vui lòng đợi.'):
-            try:
-                if model == "GAN":
-                    w = tf.keras.models.load_model(f'./model/GAN_Model.h5')
-                try:
-                    start_time = time.time()
-                    predict, actual = _model.testing_model(w, test, 7)
-                    test_time = "{:.2f}".format(time.time() - start_time)
+            except:
+                st.error('**Vui lòng train tập dữ liệu trước khi test**')
 
-                    st.session_state.test_time = test_time
-                    st.session_state.predict = predict
-                    st.session_state.actual = actual
-                    st.success('Thử nghiệm mô hình thành công!', icon="✅")
-                except AttributeError:
-                    st.write('Không có mô hình')
-            except AttributeError:
-                st.write('**Vui lòng train tập dữ liệu trước khi test**')
-
-    #In 5 dòng đầu của dự đoán và thực tế, vẽ biểu đồ
-    try:
-        st.subheader("")
-        predict = st.session_state.predict
-        actual = st.session_state.actual
-
-        predict = scaler.inverse_transform(predict)
-        actual = scaler.inverse_transform(actual.reshape(-1,1))
-
-        dfpredict = pd.DataFrame({'Dự đoán': predict.flatten()})
-        dfactual = pd.DataFrame({'Thực tế': actual.flatten()})
-
-        result_table = pd.concat([dfpredict, dfactual], axis=1)
-
-        st.session_state.result_table = result_table
-        st.subheader("Thông tin kết quả")
-        st.dataframe(result_table.style.background_gradient(axis=0), width=800)
-
-        st.subheader("Biểu đồ giá thực tế và dự đoán")
-        plot_prediction(predict, actual)
-
-        # Tính lỗi
-        st.subheader('Các thông số đánh giá')
-        metrics = Score(predict, actual)
-        metrics.update({"Thời gian test": st.session_state.test_time})
-        print(metrics)
-        metric_table = pd.DataFrame(metrics, index=[model])
-        st.session_state.metric_table = metric_table
-
-        st.table(metric_table)
-
-    except AttributeError:
-        predict = None
-        actual = None
 
                 
