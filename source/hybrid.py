@@ -152,7 +152,7 @@ class Hybrid:
 
             predictFinal = [x*omega + y*(1-omega) for x, y in zip(predictArima[sequence_length:], predictGan)]
 
-        df = pd.DataFrame({"Dự đoán": predictGan, "Thực Tế": y_test})    
-        st.line_chart(df, use_container_width=True)
+        # df = pd.DataFrame({"Dự đoán": predictGan, "Thực Tế": y_test})    
+        # st.line_chart(df, use_container_width=True)
         return predictFinal
         
