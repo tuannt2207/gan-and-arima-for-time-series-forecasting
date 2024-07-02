@@ -1,4 +1,8 @@
 import time
+import os
+import xlwings as xlw
+import win32com.client
+import openpyxl as ox
 import pickle
 import pandas as pd
 import streamlit as st
@@ -19,6 +23,7 @@ st.divider()
 st.sidebar.write("# Thiết lập mô hình")
 
 # Global variables
+output_path = "./report/report.xlsx"
 df = None
 df_target = None
 df_scaled = None
@@ -46,6 +51,95 @@ metrics = None
 learning_rate = None
 generator = None
 discriminator = None
+
+
+# Export to excel
+@st.cache_data
+def SaveResult(result_table, metric_table, info_table, sheet_name):
+    if os.path.exists(output_path) is False:
+        ox.Workbook().save(output_path)
+
+    try:
+        temp_output_path = "temp_output.xlsx"
+        with pd.ExcelWriter(temp_output_path, engine="xlsxwriter") as writer:
+            worksheet = writer.book.add_worksheet(sheet_name)
+            metric_table.to_excel(writer, sheet_name=sheet_name)
+            info_table.to_excel(writer, sheet_name=sheet_name, index=False, startrow=7)
+            result_table.to_excel(writer, sheet_name=sheet_name, startcol=8)
+            workbook = writer.book
+
+            header_format = workbook.add_format(
+                {
+                    "bold": True,
+                    "bg_color": "green",
+                    "color": "white",
+                    "border": 1,
+                    "align": "center",
+                    "valign": "vcenter",
+                }
+            )
+            worksheet.conditional_format(
+                "A1:K1",
+                {
+                    "type": "cell",
+                    "criteria": "!=",
+                    "value": '""',
+                    "format": header_format,
+                },
+            )
+
+            border_format = workbook.add_format(
+                {"border": 1, "align": "center", "valign": "vcenter"}
+            )
+            worksheet.conditional_format(
+                "A2:Z1000", {"type": "no_blanks", "format": border_format}
+            )
+
+            empty_format = workbook.add_format(
+                {"text_wrap": True, "align": "center", "valign": "vcenter"}
+            )
+            worksheet.write_blank("A1", None, empty_format)
+
+            worksheet.merge_range("A7:C7", "Thông tin mô hình", header_format)
+
+            center_format = workbook.add_format(
+                {"align": "center", "valign": "vcenter"}
+            )
+
+            worksheet.set_column(
+                "B:B", None, center_format, {"first_row": 5, "last_row": 16}
+            )
+
+            worksheet.autofit()
+
+        with xlw.Book(temp_output_path) as source_wb, xlw.Book(
+            output_path
+        ) as target_wb:
+            source_sheet = source_wb.sheets[sheet_name]
+            try:
+                target_sheet = target_wb.sheets.add(sheet_name)
+            except ValueError:
+                target_sheet = target_wb.sheets[sheet_name]
+
+            source_sheet.api.Copy(Before=target_sheet.api)
+
+            target_wb.sheets[1].delete()
+
+            target_wb.sheets[0].name = sheet_name
+            target_wb.save()
+
+        os.remove(temp_output_path)
+
+        try:
+            xl = win32com.client.gencache.EnsureDispatch("Excel.Application")
+            xl.Quit()
+        except Exception as e:
+            print(f"An error occurred: {e}")
+
+        st.write(f"**Kết quả đã được lưu trong report/output sheet {sheet_name}**")
+    except (PermissionError, NameError) as error:
+        st.write("**Không thể lưu, vui lòng đóng ứng dụng Excel đang mở**")
+
 
 # Sidebar
 # Select model from the list
@@ -432,7 +526,7 @@ if uploaded_file is not None:
                 st.session_state.w, st.session_state.best_epoch = train
             st.session_state.train_time = train_time
 
-    if model == "ARIMA" and 'train_time' in st.session_state:
+    if model == "ARIMA" and "train_time" in st.session_state:
         st.success("Huấn luyện mô hình thành công!", icon="✅")
         st.write("Thời gian train", st.session_state.train_time)
     elif st.session_state.w is not None:
@@ -479,7 +573,7 @@ if uploaded_file is not None:
                             )
                         else:
                             ganModel = tf.keras.models.load_model(
-                                f"./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5"
+                                f"./model/GAN_With_Arima_{hybrid_method}_{generator}_{discriminator}_{data_name}.h5"
                             )
                         predict = _hybrid.TestHybridModel(
                             test, train, input_dim, p, d, q, ganModel, hybrid_method
@@ -507,11 +601,19 @@ if uploaded_file is not None:
                 denormalized_test = dataProcessor.denormalize_data(test, scaler)
                 denormalized_predict = dataProcessor.denormalize_data(predict, scaler)
 
+                dfpredict = pd.DataFrame({'Dự đoán': denormalized_predict})
+                dfactual = pd.DataFrame({'Thực tế': denormalized_test})
+
+                result_table = pd.concat([dfpredict, dfactual], axis=1)
+                print("result_table", result_table)
+                st.session_state.result_table = result_table
                 # Visualization of predict and actual values
                 st.subheader("Đồ thị dự đoán và thực tế")
                 if model == "ARIMA":
                     plot_prediction(
-                        denormalized_predict[input_dim:], denormalized_test[input_dim:], test_index
+                        denormalized_predict[input_dim:],
+                        denormalized_test[input_dim:],
+                        test_index,
                     )
                 else:
                     plot_prediction(
@@ -531,8 +633,76 @@ if uploaded_file is not None:
                     "Metric": ["MAE", "RMSE", "MAPE", "CV_RMSE"],
                     "Value": [mae, rmse, mape, cv_rmse],
                 }
-                df = pd.DataFrame(data)
+                metric_table = pd.DataFrame(data)
                 st.subheader("Thông số đánh giá")
-                st.dataframe(df)
+                st.dataframe(metric_table)
+                st.session_state.metric_table = metric_table
             except:
                 st.error("**Vui lòng train tập dữ liệu trước khi test**")
+
+    # Save to file report.xlsx
+    common_params = [
+        "dataset_name",
+        "model",
+        "input_dim",
+        "output_dim",
+        "split",
+        "train_size",
+        "test_size",
+    ]
+    common_values = [
+        file_name,
+        model,
+        input_dim,
+        output_dim,
+        train_size,
+        len(train),
+        len(test),
+    ]
+
+    common_meanings = [
+        "Tên tập dữ liệu",
+        "Tên mô hình",
+        "Số ngày dùng để dự đoán",
+        "Số ngày để dự đoán",
+        "Tỉ lệ tập train/test",
+        "Kích thước tập train",
+        "Kích thước tập test",
+    ]
+
+    extra_params = ["unit", "epoch", "batch_size"]
+    extra_values = [unit, epochs, batch_size]
+    extra_meanings = [
+        "Số node cho hidden layer",
+        "Số lượng epoch cho mỗi lần train",
+        "Số lượng batch_size cho mỗi lần epoch",
+    ]
+
+    params = common_params + extra_params
+    values = common_values + extra_values
+    meanings = common_meanings + extra_meanings
+
+    info_table = pd.DataFrame(
+        {"Tham số": params, "Giá trị": values, "Ý nghĩa": meanings}
+    )
+
+    st.session_state.info_table = info_table
+    if st.session_state.info_table is not None:
+        try:
+            st.subheader("Xuất kết quả ra Excel")
+            sheet_name = st.text_input("**Nhập tên sheet**", "Sheet1")
+            st.write(
+                "**Để tránh xung đột, vui lòng đóng các cửa sổ Excel trước khi lưu.**"
+            )
+            if st.button("Xuất kết quả ra file CSV", type="primary"):
+                try:
+                    SaveResult(
+                        st.session_state.result_table,
+                        st.session_state.metric_table,
+                        st.session_state.info_table,
+                        sheet_name,
+                    )
+                except AttributeError:
+                    st.write("error!")
+        except AttributeError:
+            st.write("error!")

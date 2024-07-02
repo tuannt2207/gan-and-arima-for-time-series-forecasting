@@ -35,7 +35,7 @@ class Hybrid:
             gan = GAN(generator, discriminator, opt)
             best_model, best_loss, best_epoch = gan.train(X_train, y_train, yc_train, opt, X_val, y_val, type_generator, type_discriminator, data_name)
 
-        tf.keras.models.save_model(best_model, f'./model/GAN_With_Arima_{hybrid_method}_{data_name}.h5')
+        tf.keras.models.save_model(best_model, f'./model/GAN_With_Arima_{hybrid_method}_{type_generator}_{type_discriminator}_{data_name}.h5')
         return best_model, best_epoch
 
     def omegaCalculation(self, arimaPredict, ganPredict, test):
