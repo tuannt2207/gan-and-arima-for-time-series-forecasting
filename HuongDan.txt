@@ -11,4 +11,4 @@ BƯỚC 2: Dùng streamlit để chạy file main.py trong thư mục source
 -- Tại vị trí thư mục gốc gõ câu lệnh sau vào Command Promt
 streamlit run .\source\main.py
 
--- streamlit sẽ chạy ở địa chỉ: http://localhost:8504
+-- streamlit sẽ chạy ở địa chỉ: http://localhost:8501
