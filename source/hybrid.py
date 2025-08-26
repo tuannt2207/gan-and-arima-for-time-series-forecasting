@@ -14,11 +14,11 @@ class Hybrid:
         self._model = Model()
         self._dataProcessor = DataProcessor()
     
-    def Gan(self, input_dim, output_dim, epoch, batch_size, learning_rate, train, validate, hybrid_method, data_name, type_generator, type_discriminator, sequence_length = 7, isOptimal= False):
+    def Gan(self, input_dim, output_dim, epoch, batch_size, learning_rate, train, validate, hybrid_method, data_name, type_generator, type_discriminator, isOptimal= False):
         # Chuẩn bị dữ liệu
-        X_train, y_train = self._dataProcessor.create_sequences(train, sequence_length)
+        X_train, y_train = self._dataProcessor.create_sequences(train, input_dim)
         yc_train = X_train
-        X_val, y_val = self._dataProcessor.create_sequences(validate, sequence_length)
+        X_val, y_val = self._dataProcessor.create_sequences(validate, input_dim)
         
         input_dim = X_train.shape[1]
         output_dim = y_train.shape[1]
@@ -26,6 +26,7 @@ class Hybrid:
         discriminator = self._model.make_discriminator_model(input_dim, type_discriminator)
         
         if (isOptimal):
+            print(X_train, y_train, yc_train, generator, discriminator, X_val, y_val, type_generator, type_discriminator, data_name)
             best_model, best_epoch, best_lr, best_bs = GAN.grid_search_gan(X_train, y_train, yc_train, generator, discriminator, X_val, y_val, type_generator, type_discriminator, data_name)
             display_best_info(best_epoch, best_lr, best_bs)
 
@@ -56,7 +57,7 @@ class Hybrid:
 
         return p, d, q
     
-    def TrainAddModel(self, input_dim, output_dim, epoch, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator, type_discriminator, sequence_length = 7, isOptimal= False):
+    def TrainAddModel(self, input_dim, output_dim, epoch, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator, type_discriminator, isOptimal= False):
         # Train Arima
         p, d, q = self.TrainArima(train)
     
@@ -72,7 +73,7 @@ class Hybrid:
         train = np.array(train).reshape(-1, 1)
 
         # Train Gan
-        ganModel = self.Gan(input_dim, output_dim, epoch, batch_size, learning_rate, train, validate, hybrid_method, data_name, type_generator, type_discriminator, sequence_length, isOptimal)
+        ganModel = self.Gan(input_dim, output_dim, epoch, batch_size, learning_rate, train, validate, hybrid_method, data_name, type_generator, type_discriminator, isOptimal)
 
         return ganModel
 
@@ -92,7 +93,7 @@ class Hybrid:
 
         return ganModel
     
-    def TrainMultiModel(self,input_dim, output_dim, epoch, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator, type_discriminator, sequence_length =7 , isOptimal= False):
+    def TrainMultiModel(self,input_dim, output_dim, epoch, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator, type_discriminator, isOptimal= False):
         # Dự báo bằng Arima Model
         p, d, q = self.TrainArima(train)
     
@@ -108,7 +109,7 @@ class Hybrid:
         train = np.array(train).reshape(-1, 1)
 
         # Train Gan
-        ganModel = self.Gan(input_dim, output_dim, epoch, batch_size, learning_rate, train, validate, hybrid_method, data_name, type_generator, type_discriminator, sequence_length, isOptimal)
+        ganModel = self.Gan(input_dim, output_dim, epoch, batch_size, learning_rate, train, validate, hybrid_method, data_name, type_generator, type_discriminator, isOptimal)
 
         return ganModel
         

@@ -195,7 +195,7 @@ if uploaded_file is not None:
 
     
     # Optimize
-    if model == "Hybrid":
+    if model == "Hybrid" and hybrid_method != "ParallelModel":
         st.divider()
         st.header("Quá trình Optimize")
         if st.button('Optimize', type="primary"):
@@ -203,16 +203,29 @@ if uploaded_file is not None:
                 start_time = time.time()
                 
                 if hybrid_method == 'AddModel':
-                    prediction_hybrid = _hybrid.addModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+                    train = _hybrid.TrainAddModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator, isOptimal=True)
+
                 elif hybrid_method == 'MultiplyModel':
-                    prediction_hybrid = _hybrid.multiModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
-                elif hybrid_method == 'ParallelModel':
-                    prediction_hybrid = _hybrid.parallelModel(input_dim, output_dim, train, test, validate, 7, isOptimal=True)
+                    train = _hybrid.TrainMultiModel(input_dim, output_dim, epochs, batch_size, learning_rate, train, test, validate, hybrid_method, data_name, type_generator= generator, type_discriminator = discriminator, isOptimal=True)
             
                 st.success('Optimize thành công!', icon="✅")
                 
                 optimize_time = "{:.2f}".format(time.time() - start_time)
-                st.write('Thời gian train', optimize_time)
+                st.write('Thời gian optimize', optimize_time)
+                
+    if model == "GAN":
+        st.divider()
+        st.header("Quá trình Optimize")
+        if st.button('Optimize', type="primary"):
+            with st.spinner('Mô hình đang được optimize, xin vui lòng đợi.'):
+                start_time = time.time()
+                
+                train = _model.GAN_Model(data_name, input_dim , output_dim, feature_size = 1,epochs=epochs , batch_size=batch_size, activation=activation, learning_rate=learning_rate, type_generator = generator, type_discriminator = discriminator, optimize = True)
+                           
+                st.success('Optimize thành công!', icon="✅")
+                
+                optimize_time = "{:.2f}".format(time.time() - start_time)
+                st.write('Thời gian optimize', optimize_time)
 
     # Training
     if 'w' not in st.session_state:
